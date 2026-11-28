@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V125</title>
+<title>Salamandra SN Report Generator V126</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,11 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V125 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V126 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
-     <strong>V125</strong><br>新增外部 OCR 測試入口：可下載同一張裁切圖，分別用 TextLens、SW Tools、BC Clipboard Confidential、Ted OCR OCR、OCR.space 測試；保留 Google Cloud Vision 與本機 OCR。外部網站需自行上傳裁切圖，雲端服務可能會接收圖片。<br>
+     <strong>V126</strong><br>移除所有外部 OCR 網站與 Google Cloud 上傳入口；新增 PaddleOCR.js（PP-OCRv6）瀏覽器本機辨識，與 Tesseract.js 並列測試。圖片只在瀏覽器本機處理；首次需下載程式與模型。<br>
      <strong>V124</strong><br>新增 Google Cloud Vision OCR：框選後直接送至自訂安全代理端點辨識，回傳文字並比對 NET NAME / SUB-BIN 清單；保留本機 OCR 備用。需要先部署 Cloudflare Worker 並設定端點。<br>
      <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
      <strong>V120</strong><br>OCR 新增「從相簿選照片」：按 📷 OCR 會先選「相機拍照」或「相簿導入」（建議用系統相機拍好再導入，畫質比網頁拍照清楚）；修正框選畫面在 iPhone 放大狀態下超出螢幕、被切掉的問題。<br>
@@ -1417,7 +1417,7 @@ addRecord();
 </script>
 
 <script>
-/* V117: preserve source detail; avoid forced 4x smoothing; conservative field OCR. */
+/* V126: local-only OCR comparison: Tesseract.js + PaddleOCR.js. */
 (function(){
  var file=document.getElementById('ocrFile'),status=document.getElementById('ocrStatus'),target=null,worker=null,loading=null;
  var modal=null,canvas=null,ctx=null,img=null,dragging=false,startPt=null,rect=null;
@@ -1438,19 +1438,12 @@ addRecord();
  function makeModal(){
   if(modal)return;
   var style=document.createElement('style');style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.88);display:none;flex-direction:column;padding:12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222}#ocrCropModal .ocrCropActions{display:flex;gap:8px;margin-top:12px}#ocrCropModal button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:600}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#444;color:white}';document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrCloudConfig">設定 Cloud OCR</button><button type="button" class="primary" id="ocrCloudRun">Google Cloud OCR</button></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropRun">本機 OCR（離線備用）</button><button type="button" class="secondary" id="ocrExportCrop">下載裁切圖</button></div><div style="font-size:12px;color:#fff;margin-top:12px;font-weight:700">外部 OCR 測試（先下載裁切圖，再到網站上傳）</div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrTextLens">TextLens</button><button type="button" class="secondary" id="ocrSWTools">SW Tools</button><button type="button" class="secondary" id="ocrBC">BC Confidential</button></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrTed">Ted OCR OCR</button><button type="button" class="secondary" id="ocrSpace">OCR.space</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">外部測試網站不會自動取得這張裁切圖，請先按「下載裁切圖」再手動上傳。TextLens／SW Tools／BC Confidential／Ted OCR OCR 主打本機辨識；OCR.space 會將圖片送到服務端。Google Cloud Vision 也會將框選圖片傳至你設定的代理端點與 Google。</div>';
+  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrCropRun">Tesseract 本機 OCR</button><button type="button" class="primary" id="ocrPaddleRun">PaddleOCR 本機 OCR</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">兩種引擎都在手機瀏覽器本機辨識，不會上傳裁切圖片。第一次使用 PaddleOCR 需下載約 31 MB 模型及執行元件；載入後瀏覽器會快取。需網路載入程式與模型。</div>';
   document.body.appendChild(modal);canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
   document.getElementById('ocrCropClose').onclick=closeModal;
   document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
   document.getElementById('ocrCropRun').onclick=runOCR;
-  document.getElementById('ocrCloudRun').onclick=runCloudOCR;
-  document.getElementById('ocrCloudConfig').onclick=configureCloudOCR;
-  document.getElementById('ocrExportCrop').onclick=exportCropImage;
-  document.getElementById('ocrTextLens').onclick=function(){window.open('https://textlens.illtools.com/','_blank','noopener');};
-  document.getElementById('ocrSWTools').onclick=function(){window.open('https://tools.sw-commercial.com/ocr/','_blank','noopener');};
-  document.getElementById('ocrBC').onclick=function(){window.open('https://clipboardocr.com/confidential','_blank','noopener');};
-  document.getElementById('ocrTed').onclick=function(){window.open('https://tools.tedt.org/tools/ocr.html','_blank','noopener');};
-  document.getElementById('ocrSpace').onclick=function(){window.open('https://ocr.space/','_blank','noopener');};
+  document.getElementById('ocrPaddleRun').onclick=runPaddleOCR;
   canvas.addEventListener('pointerdown',function(e){var p=point(e);dragging=true;startPt=p;rect={x:p.x,y:p.y,w:0,h:0};canvas.setPointerCapture(e.pointerId);drawPreview();});
   canvas.addEventListener('pointermove',function(e){if(!dragging)return;var p=point(e);rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};drawPreview();});
   ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragging=false;});});
@@ -1477,58 +1470,6 @@ addRecord();
  }
  function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
 
- var CLOUD_ENDPOINT_KEY='salamandra-cloud-ocr-endpoint-v124';
- function getCloudEndpoint(){return (localStorage.getItem(CLOUD_ENDPOINT_KEY)||'').trim();}
- function configureCloudOCR(){
-  var current=getCloudEndpoint();
-  var v=window.prompt('請貼上已部署的 Cloudflare Worker URL（例如 https://salamandra-ocr.<帳號>.workers.dev/ocr）\nAPI Key 不要貼在這裡；它必須只設定在 Worker Secret。',current);
-  if(v===null)return;
-  v=v.trim();
-  if(v && !/^https:\/\//i.test(v)){say('端點必須使用 HTTPS。');return;}
-  if(v)localStorage.setItem(CLOUD_ENDPOINT_KEY,v);else localStorage.removeItem(CLOUD_ENDPOINT_KEY);
-  say(v?'Cloud OCR 端點已儲存於此瀏覽器。':'已清除 Cloud OCR 端點。');
- }
- function cropBlob(){
-  return new Promise(function(resolve,reject){
-   if(!rect||rect.w<8||rect.h<8){reject(new Error('請先框選文字範圍。'));return;}
-   var sx=Math.max(0,rect.x/imgScale),sy=Math.max(0,rect.y/imgScale),sw=Math.min(img.naturalWidth-sx,rect.w/imgScale),sh=Math.min(img.naturalHeight-sy,rect.h/imgScale);
-   var out=document.createElement('canvas');out.width=Math.max(1,Math.round(sw));out.height=Math.max(1,Math.round(sh));
-   out.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,out.width,out.height);
-   out.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('裁切圖片產生失敗。'));},'image/jpeg',0.94);
-  });
- }
- async function exportCropImage(){
-  try{
-   var blob=await cropBlob();var url=URL.createObjectURL(blob);var a=document.createElement('a');
-   a.href=url;a.download=(target&&target.classList.contains('netNameText')?'NET_NAME':'SUB_BIN')+'_crop.jpg';
-   document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},60000);
-   say('已輸出裁切圖；可到下方 OCR 網站手動上傳測試。');
-  }catch(err){say(err.message||'裁切圖輸出失敗。');}
- }
- async function runCloudOCR(){
-  var endpoint=getCloudEndpoint();
-  if(!endpoint){configureCloudOCR();endpoint=getCloudEndpoint();if(!endpoint)return;}
-  if(!rect||rect.w<8||rect.h<8){say('請先框選 NET NAME / SUB-BIN 的值。');return;}
-  closeModal();
-  try{
-   say('正在準備 Google Cloud Vision…');
-   var blob=await cropBlob();
-   if(blob.size>8*1024*1024)throw new Error('裁切圖片超過 8 MB，請縮小框選範圍。');
-   var dataUrl=await new Promise(function(resolve,reject){var fr=new FileReader();fr.onload=function(){resolve(String(fr.result).split(',')[1]||'');};fr.onerror=function(){reject(new Error('讀取裁切圖片失敗。'));};fr.readAsDataURL(blob);});
-   var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
-   say('圖片已準備，正在送往 Google Cloud Vision…');
-   var response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({imageBase64:dataUrl,field:fieldKey})});
-   var payload=await response.json().catch(function(){return {};});
-   if(!response.ok)throw new Error(payload.error||('Cloud OCR HTTP '+response.status));
-   var textResult=String(payload.text||'').trim();
-   if(!textResult)throw new Error('Google Cloud Vision 沒有辨識到文字，請重新框選或拍清楚一點。');
-   var cleaned=textResult.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean).join(' ');
-   if(fieldKey==='netNameText')cleaned=cleaned.replace(/\s+/g,'');else cleaned=repairSpaces(cleaned);
-   var ranks=rankKnown(cleaned,fieldKey).filter(function(r){return r.ratio<=0.6;});
-   say('Google Cloud Vision 辨識完成。請核對結果後再填入。');
-   showPick(fieldKey,cleaned,ranks,Number(payload.confidence)||0);
-  }catch(err){say('Google Cloud OCR 失敗：'+(err&&err.message?err.message:String(err))+'；可改用本機 OCR 備用。');}
- }
  function closeModal(){if(modal)modal.style.display='none';}
  function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
  function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
@@ -1640,6 +1581,38 @@ addRecord();
   var inp=document.getElementById('ocrPickInput');inp.value=ocrText;
   document.getElementById('ocrPickGo').onclick=function(){if(inp.value.trim())fillTarget(inp.value);};
   m.style.display='flex';
+ }
+ var paddleModulePromise=null,paddleEnginePromise=null;
+ async function getPaddleEngine(){
+  if(paddleEnginePromise)return paddleEnginePromise;
+  paddleEnginePromise=(async function(){
+   say('正在載入 PaddleOCR.js 程式（首次使用需要網路）…');
+   if(!paddleModulePromise)paddleModulePromise=import('https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm');
+   var mod=await paddleModulePromise;
+   say('正在載入 PP-OCRv6 英文模型（約 31 MB，首次需要較久）…');
+   var engine=await mod.PaddleOCR.create({lang:'en',ocrVersion:'PP-OCRv6',ortOptions:{backend:'auto',numThreads:2}});
+   return engine;
+  })();
+  try{return await paddleEnginePromise;}catch(e){paddleEnginePromise=null;throw e;}
+ }
+ async function runPaddleOCR(){
+  if(!rect||rect.w<8||rect.h<8){say('請先框選要辨識的文字。');return;}
+  var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
+  try{
+   say('正在準備 PaddleOCR 本機辨識…');
+   var blob=await cropBlob();
+   var engine=await getPaddleEngine();
+   say('PaddleOCR 正在手機本機辨識…');
+   var results=await engine.predict(blob);
+   var items=(results&&results[0]&&results[0].items)||[];
+   var raw=items.map(function(x){return String(x.text||'').trim();}).filter(Boolean).join(' ');
+   if(!raw)throw new Error('沒有辨識到文字。請重新框選或使用 Tesseract 比較。');
+   var cleaned=raw.replace(/\s+/g,' ').trim();
+   if(fieldKey==='netNameText')cleaned=cleaned.replace(/\s+/g,'');else cleaned=repairSpaces(cleaned);
+   var ranks=rankKnown(cleaned,fieldKey).filter(function(r){return r.ratio<=0.6;});
+   say('PaddleOCR 本機辨識完成。請核對結果後再填入。');
+   showPick(fieldKey,cleaned,ranks,0);
+  }catch(err){say('PaddleOCR 失敗：'+(err&&err.message?err.message:String(err))+'。可改用 Tesseract。');}
  }
  async function runOCR(){
   if(!rect||rect.w<8||rect.h<8){say('請先緊貼 NET NAME 或 SUB-BIN 的值框選；不要把整個視窗一起框進去。');return;}
