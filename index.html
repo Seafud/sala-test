@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V126</title>
+<title>Salamandra SN Report Generator V127</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,10 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V126 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V127 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V127</strong><br>修正 PaddleOCR 失敗：補上缺漏的 cropBlob()，將框選區域轉成原始解析度 PNG Blob，再交給 PaddleOCR.predict()；圖片仍只在瀏覽器本機處理。<br>
      <strong>V126</strong><br>移除所有外部 OCR 網站與 Google Cloud 上傳入口；新增 PaddleOCR.js（PP-OCRv6）瀏覽器本機辨識，與 Tesseract.js 並列測試。圖片只在瀏覽器本機處理；首次需下載程式與模型。<br>
      <strong>V124</strong><br>新增 Google Cloud Vision OCR：框選後直接送至自訂安全代理端點辨識，回傳文字並比對 NET NAME / SUB-BIN 清單；保留本機 OCR 備用。需要先部署 Cloudflare Worker 並設定端點。<br>
      <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
@@ -1471,6 +1472,23 @@ addRecord();
  function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
 
  function closeModal(){if(modal)modal.style.display='none';}
+ // V127: build the selected crop as a real Blob for PaddleOCR.predict().
+ // The selection rectangle is measured on the preview canvas; convert it back
+ // to the source image's native pixel coordinates before cropping.
+ function cropBlob(){
+  return new Promise(function(resolve,reject){
+   if(!img||!rect||rect.w<8||rect.h<8){reject(new Error('尚未選取有效的文字區域。'));return;}
+   var sx=Math.max(0,rect.x/imgScale),sy=Math.max(0,rect.y/imgScale);
+   var sw=Math.min(img.naturalWidth-sx,rect.w/imgScale),sh=Math.min(img.naturalHeight-sy,rect.h/imgScale);
+   if(sw<2||sh<2){reject(new Error('裁切範圍太小，請重新框選。'));return;}
+   var cv=document.createElement('canvas');
+   cv.width=Math.max(1,Math.round(sw));cv.height=Math.max(1,Math.round(sh));
+   var cx=cv.getContext('2d');
+   cx.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
+   if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}
+   cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},'image/png');
+  });
+ }
  function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
  function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
 
