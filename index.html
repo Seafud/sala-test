@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V128</title>
+<title>Salamandra SN Report Generator V129</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,10 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V128 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V129 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V129</strong><br>修正 PaddleOCR 找不到 selectedCropCanvas 的錯誤；新增依照框選座標從原始照片裁切的函式，並將目前選取的影像增強模式套用到送入兩種本機 OCR 的裁切圖。<br>
      <strong>V128</strong><br>新增本機影像增強模式：原圖、灰階增強、高對比、二值化；PaddleOCR 與 Tesseract 均使用所選模式，裁切仍取原始解析度，並改善選取預覽顯示。<br>
      <strong>V126</strong><br>移除所有外部 OCR 網站與 Google Cloud 上傳入口；新增 PaddleOCR.js（PP-OCRv6）瀏覽器本機辨識，與 Tesseract.js 並列測試。圖片只在瀏覽器本機處理；首次需下載程式與模型。<br>
      <strong>V124</strong><br>新增 Google Cloud Vision OCR：框選後直接送至自訂安全代理端點辨識，回傳文字並比對 NET NAME / SUB-BIN 清單；保留本機 OCR 備用。需要先部署 Cloudflare Worker 並設定端點。<br>
@@ -1473,9 +1474,25 @@ addRecord();
  function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
 
  function closeModal(){if(modal)modal.style.display='none';}
- // V128: build the selected crop as a real Blob for PaddleOCR.predict().
- // The selection rectangle is measured on the preview canvas; convert it back
- // to the source image's native pixel coordinates before cropping.
+ // V129: build the selected crop from the original photo using preview-to-source coordinates.
+ // Apply the selected enhancement mode to the actual OCR input, not only the preview.
+ function selectedCropCanvas(){
+  if(!img||!rect||rect.w<1||rect.h<1)throw new Error('請先框選要辨識的文字。');
+  var sx=Math.max(0,Math.floor(rect.x/imgScale));
+  var sy=Math.max(0,Math.floor(rect.y/imgScale));
+  var ex=Math.min(img.naturalWidth,Math.ceil((rect.x+rect.w)/imgScale));
+  var ey=Math.min(img.naturalHeight,Math.ceil((rect.y+rect.h)/imgScale));
+  var sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy);
+  var out=document.createElement('canvas');out.width=sw;out.height=sh;
+  var c=out.getContext('2d',{willReadFrequently:true});
+  if(enhanceMode==='gray')c.filter='grayscale(1) contrast(1.35)';
+  else if(enhanceMode==='contrast')c.filter='grayscale(1) contrast(1.8) brightness(1.04)';
+  else if(enhanceMode==='binary')c.filter='grayscale(1) contrast(3.2)';
+  else c.filter='none';
+  c.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+  c.filter='none';
+  return out;
+ }
  function cropBlob(){
   return new Promise(function(resolve,reject){try{var cv=selectedCropCanvas();if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},'image/png');}catch(e){reject(e);}});
  }
