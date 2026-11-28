@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V111</title>
+<title>Salamandra SN Report Generator V112</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -210,6 +210,11 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 /* V107: QR scanner */
 .qrActions{flex-wrap:wrap;justify-content:space-between}
 .qrActions button{min-height:42px}
+.qrVideoWrap{position:relative}
+.qrFrame{position:absolute;left:25%;top:25%;width:50%;height:50%;border:2px dashed #ffffffd0;border-radius:10px;pointer-events:none;box-shadow:0 0 0 9999px #00000038}
+#qrStatus{white-space:pre-line}
+#qrZoomRow{display:none;align-items:center;gap:8px;margin-top:8px}
+#qrZoomRow input{flex:1;min-height:30px;padding:0}
 #qrTorch.on{background:#fff3c4;color:#7a5200}
 </style>
 </head>
@@ -292,8 +297,9 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <div class="qrModal" id="qrModal" role="dialog" aria-modal="true">
 <div class="qrPanel">
 <h3>掃描 SN 條碼（QR / Data Matrix）</h3>
-<p>把 QR Code 放進畫面中央；光線不足可開閃光燈。也可以直接選照片辨識。</p>
-<div class="qrVideoWrap"><video class="qrVideo" id="qrVideo" playsinline muted autoplay></video></div>
+<p>把條碼放進虛線框內；光線不足可開閃光燈。也可以直接拍照或選照片辨識。</p>
+<div class="qrVideoWrap"><video class="qrVideo" id="qrVideo" playsinline muted autoplay></video><div class="qrFrame"></div></div>
+<div id="qrZoomRow"><span class="small">🔍 縮放</span><input type="range" id="qrZoom" min="1" max="4" step="0.1" value="1"></div>
 <div class="qrStatus small" id="qrStatus"></div>
 <div class="small" id="qrDiag" style="margin-top:4px;word-break:break-all"></div>
 <div class="qrActions">
@@ -1167,10 +1173,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V111 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V112 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V112</strong><br>強化掃描（給相機較差的手機）：要求更高解析度（最高 1920×1080）、連續對焦；支援的裝置顯示縮放滑桿與點螢幕對焦；畫面加入對準虛線框；每第 3 張額外做「放大＋對比＋銳化」增強辨識；偏暗時提示開閃光燈，久掃不到會顯示操作建議。<br>
      <strong>V111</strong><br>Data Matrix 辨識加強：新增 ZXing-wasm（zxing-cpp）為首選解碼器；相機與照片會同時試「整張＋中央＋四角放大」辨識；畫面顯示解碼器狀態與已分析張數，方便除錯。<br>
      <strong>V110</strong><br>支援 Data Matrix 條碼（你的 SN 標籤是這種，jsQR 只能讀 QR）：新增 ZXing 解碼元件，QR 與 Data Matrix 皆可辨識；SN 若帶「SN:」前綴會自動去除。<br>
      <strong>V109</strong><br>新增「📸 拍照辨識」：直接開啟手機內建相機（含相機的閃光燈）拍 QR 後自動辨識，不需要網頁相機權限；內嵌頁面無法開相機時改以此為主。<br>
@@ -1252,7 +1259,7 @@ addRecord();
  var LOAD_FAIL='解碼元件載入失敗：目前連不到 cdnjs／jsDelivr（可能離線，或被公司網路、瀏覽器的追蹤防護／廣告攔截擋住）。相機和選照片都需要它，請換網路或關閉攔截後重新整理頁面。';
  function decoderReady(){return !!detector||anyLib();}
  function cleanSN(t){var v=String(t||'').split(/\r?\n/)[0].trim();var m=v.match(/^SN\s*[:：=]\s*(.+)$/i);return m?m[1].trim():v;}
- function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});stream=null;}try{video.srcObject=null;}catch(e){}torchOn=false;torchBtn.style.display='none';torchBtn.classList.remove('on');torchBtn.textContent='🔦 閃光燈：關';}
+ function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});stream=null;}try{video.srcObject=null;}catch(e){}torchOn=false;torchBtn.style.display='none';document.getElementById('qrZoomRow').style.display='none';torchBtn.classList.remove('on');torchBtn.textContent='🔦 閃光燈：關';}
  function closeModal(){stopCam();modal.style.display='none';target=null;busy=false;}
  function finish(text){var v=cleanSN(text);if(!v||!target)return false;target.value=v;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}closeModal();return true;}
  var zxReader=null,zxHints=null;
@@ -1284,6 +1291,23 @@ addRecord();
   if(typeof window.jsQR==='function'){var d=c.getContext('2d').getImageData(0,0,c.width,c.height);var q=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)return q.data;}
   return '';
  }
+ var baseMsg='對準條碼（距離約 10～15 公分，放進虛線框內），掃到會自動填入。',lastMsg='',dark=false;
+ function sharpen(c){var x=c.getContext('2d'),w=c.width,h=c.height,d=x.getImageData(0,0,w,h),a=d.data,o=new Uint8ClampedArray(a.length),y,xx,i,v;o.set(a);for(y=1;y<h-1;y++){for(xx=1;xx<w-1;xx++){i=(y*w+xx)*4;v=5*a[i]-a[i-4]-a[i+4]-a[i-w*4]-a[i+w*4];o[i]=o[i+1]=o[i+2]=v;}}d.data.set(o);x.putImageData(d,0,0);}
+ async function tuneCamera(){
+  var tr=stream&&stream.getVideoTracks()[0];if(!tr)return;
+  var caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{};}catch(e){}
+  var adv={};
+  if(caps.focusMode&&caps.focusMode.indexOf('continuous')>=0)adv.focusMode='continuous';
+  if(caps.exposureMode&&caps.exposureMode.indexOf('continuous')>=0)adv.exposureMode='continuous';
+  if(Object.keys(adv).length){try{await tr.applyConstraints({advanced:[adv]});}catch(e){}}
+  if(caps.zoom&&caps.zoom.max>caps.zoom.min){
+   var zr=document.getElementById('qrZoom');zr.min=caps.zoom.min;zr.max=caps.zoom.max;zr.step=caps.zoom.step||0.1;
+   var cur=(tr.getSettings&&tr.getSettings().zoom)||caps.zoom.min;zr.value=cur;
+   document.getElementById('qrZoomRow').style.display='flex';
+   zr.oninput=function(){try{tr.applyConstraints({advanced:[{zoom:Number(zr.value)}]});}catch(e){}};
+  }
+  video.onclick=function(){try{if(caps.focusMode&&caps.focusMode.indexOf('single-shot')>=0){tr.applyConstraints({advanced:[{focusMode:'single-shot'}]});setTimeout(function(){try{tr.applyConstraints({advanced:[{focusMode:'continuous'}]});}catch(e){}},1500);}}catch(e){}};
+ }
  async function tick(){
   if(busy||!target||!video.videoWidth)return;busy=true;
   try{
@@ -1292,7 +1316,20 @@ addRecord();
    ctx.drawImage(video,0,0,canvas.width,canvas.height);
    var t=await decodeCanvas(canvas);
    if(!t){var cw=Math.round(w*.6),ch=Math.round(h*.6),cs=Math.min(1,1000/Math.max(cw,ch));canvas.width=Math.max(1,Math.round(cw*cs));canvas.height=Math.max(1,Math.round(ch*cs));ctx.drawImage(video,Math.round(w*.2),Math.round(h*.2),cw,ch,0,0,canvas.width,canvas.height);t=await decodeCanvas(canvas);}
+   if(!t&&frames%3===2){
+    var ew=Math.round(w*.5),eh=Math.round(h*.5),es=Math.min(2,1200/Math.max(ew,eh));
+    canvas.width=Math.max(1,Math.round(ew*es));canvas.height=Math.max(1,Math.round(eh*es));
+    ctx.drawImage(video,Math.round(w*.25),Math.round(h*.25),ew,eh,0,0,canvas.width,canvas.height);
+    boost(canvas);sharpen(canvas);t=await decodeCanvas(canvas);
+   }
+   if(frames%4===0){
+    var sm=document.createElement('canvas');sm.width=32;sm.height=32;var sx=sm.getContext('2d');sx.drawImage(video,0,0,32,32);
+    var sd=sx.getImageData(0,0,32,32).data,sum=0,n=0;for(var q=0;q<sd.length;q+=4){sum+=sd[q]*.299+sd[q+1]*.587+sd[q+2]*.114;n++;}
+    dark=(sum/n)<55;
+   }
    frames++;showDiag();
+   var msg=baseMsg+(dark?'\n環境偏暗，建議開閃光燈。':'')+(frames>=20?'\n仍掃不到：拉遠一點讓它對焦、點一下螢幕對焦、開閃光燈，或改用「📸 拍照辨識」。':'');
+   if(msg!==lastMsg&&decoderReady()){lastMsg=msg;setStatus(msg);}
    if(t)finish(t);
   }catch(e){}finally{busy=false;}
  }
@@ -1308,15 +1345,16 @@ addRecord();
   catch(e){setStatus('閃光燈切換失敗');}
  };
  async function openScanner(input){
-  target=input;modal.style.display='flex';setStatus('正在開啟相機…');
+  target=input;modal.style.display='flex';frames=0;lastMsg='';dark=false;lastErr='';setStatus('正在開啟相機…');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('此瀏覽器或網址不允許使用相機（需 https）。請改用「選照片辨識」。');return;}
   var s;
-  try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});}
+  try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});}
   catch(e){setStatus(e&&e.name==='NotAllowedError'?'此頁面無法直接開啟相機（瀏覽器或內嵌頁面未開放相機權限）。請改按「📸 拍照辨識」：會開啟手機相機（可用相機的閃光燈），拍完自動辨識。':'無法開啟相機，可改用「選照片辨識」。');return;}
   if(!target){s.getTracks().forEach(function(t){t.stop();});return;}
   stream=s;video.srcObject=s;try{await video.play();}catch(e){}
   setStatus(decoderReady()?'對準條碼（距離約 10～15 公分），掃到會自動填入。':'載入解碼元件中…');showDiag();
   setupTorch();
+  tuneCamera();
   timer=setInterval(tick,250);
   if(!decoderReady()){var okLoad=await loadJsQR();if(target){if(okLoad)setStatus('對準條碼（距離約 10～15 公分），掃到會自動填入。');else setStatus(LOAD_FAIL);showDiag();}}
  }
