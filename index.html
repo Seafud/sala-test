@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V122</title>
+<title>Salamandra SN Report Generator V123</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,11 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V122 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V123 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
-     <strong>V122</strong><br>修正 OCR 前處理過度縮小：不再把整個框選區域壓成固定 36–64px 高度，保留原始裁切解析度；改用原始灰階、輕度去紋及溫和對比版本辨識，避免清楚的大字被縮糊。<br>
+     <strong>V123</strong><br>新增 Google Lens 輔助流程：框選後可匯出原始解析度裁切圖並開啟 Google，手動上傳到 Lens 複製文字；保留本機 OCR 作為備用。<br>
      <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
      <strong>V120</strong><br>OCR 新增「從相簿選照片」：按 📷 OCR 會先選「相機拍照」或「相簿導入」（建議用系統相機拍好再導入，畫質比網頁拍照清楚）；修正框選畫面在 iPhone 放大狀態下超出螢幕、被切掉的問題。<br>
      <strong>V119</strong><br>新增「📝 複製（備忘錄防連結）」：複製時在長數字（SN）與檔名的小數點後插入看不見的字元，避免 iPhone 備忘錄自動變成電話／網址連結；一般「複製全部」與輸出框內容不受影響。<br>
@@ -1437,11 +1437,12 @@ addRecord();
  function makeModal(){
   if(modal)return;
   var style=document.createElement('style');style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.88);display:none;flex-direction:column;padding:12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222}#ocrCropModal .ocrCropActions{display:flex;gap:8px;margin-top:12px}#ocrCropModal button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:600}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#444;color:white}';document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="primary" id="ocrCropRun">增強辨識框選範圍</button></div>';
+  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrLensExport">Google Lens</button><button type="button" class="primary" id="ocrCropRun">本機 OCR</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">Google Lens：匯出框選原圖後，於 Google 搜尋頁點相機圖示上傳；辨識文字需自行複製回欄位。</div>';
   document.body.appendChild(modal);canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
   document.getElementById('ocrCropClose').onclick=closeModal;
   document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
   document.getElementById('ocrCropRun').onclick=runOCR;
+  document.getElementById('ocrLensExport').onclick=exportCropToLens;
   canvas.addEventListener('pointerdown',function(e){var p=point(e);dragging=true;startPt=p;rect={x:p.x,y:p.y,w:0,h:0};canvas.setPointerCapture(e.pointerId);drawPreview();});
   canvas.addEventListener('pointermove',function(e){if(!dragging)return;var p=point(e);rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};drawPreview();});
   ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragging=false;});});
@@ -1467,6 +1468,19 @@ addRecord();
   m.style.display='flex';
  }
  function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
+ function exportCropToLens(){
+  if(!rect||rect.w<8||rect.h<8){say('請先框選文字範圍，再使用 Google Lens。');return;}
+  var sx=Math.max(0,rect.x/imgScale),sy=Math.max(0,rect.y/imgScale),sw=Math.min(img.naturalWidth-sx,rect.w/imgScale),sh=Math.min(img.naturalHeight-sy,rect.h/imgScale);
+  var out=document.createElement('canvas');out.width=Math.max(1,Math.round(sw));out.height=Math.max(1,Math.round(sh));
+  out.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,out.width,out.height);
+  out.toBlob(function(blob){
+   if(!blob){say('裁切圖匯出失敗，請重試。');return;}
+   var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Salamandra_OCR_Crop_V123.jpg';document.body.appendChild(a);a.click();a.remove();
+   say('已匯出原始解析度裁切圖。請到 Google 搜尋頁點相機圖示，上傳剛下載的圖片，再複製 Lens 辨識文字回 NET NAME / SUB-BIN。');
+   window.open('https://www.google.com/','_blank');
+   setTimeout(function(){URL.revokeObjectURL(url);},60000);
+  },'image/jpeg',0.96);
+ }
  function closeModal(){if(modal)modal.style.display='none';}
  function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
  function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
@@ -1484,7 +1498,7 @@ addRecord();
   return o;
  }
  function grayToCanvas(g,w,h){var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d'),im=cx.createImageData(w,h),a=im.data;for(var i=0,j=0;j<w*h;i+=4,j++){var v=g[j];a[i]=a[i+1]=a[i+2]=v<0?0:(v>255?255:v);a[i+3]=255;}cx.putImageData(im,0,0);return cv;}
- // V122: preserve native crop dimensions. Never squeeze the whole crop to a fixed text height.
+ // V123: preserve native crop dimensions. Never squeeze the whole crop to a fixed text height.
  // Optional very mild blur suppresses sensor/screen grain without destroying letter strokes.
  function prepVariant(base,blurSigma,contrastMode){
   var w=base.width,h=base.height,g=grayOf(base);
