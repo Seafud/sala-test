@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V127</title>
+<title>Salamandra SN Report Generator V128</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,11 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V127 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V128 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
-     <strong>V127</strong><br>修正 PaddleOCR 失敗：補上缺漏的 cropBlob()，將框選區域轉成原始解析度 PNG Blob，再交給 PaddleOCR.predict()；圖片仍只在瀏覽器本機處理。<br>
+     <strong>V128</strong><br>新增本機影像增強模式：原圖、灰階增強、高對比、二值化；PaddleOCR 與 Tesseract 均使用所選模式，裁切仍取原始解析度，並改善選取預覽顯示。<br>
      <strong>V126</strong><br>移除所有外部 OCR 網站與 Google Cloud 上傳入口；新增 PaddleOCR.js（PP-OCRv6）瀏覽器本機辨識，與 Tesseract.js 並列測試。圖片只在瀏覽器本機處理；首次需下載程式與模型。<br>
      <strong>V124</strong><br>新增 Google Cloud Vision OCR：框選後直接送至自訂安全代理端點辨識，回傳文字並比對 NET NAME / SUB-BIN 清單；保留本機 OCR 備用。需要先部署 Cloudflare Worker 並設定端點。<br>
      <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
@@ -1421,7 +1421,7 @@ addRecord();
 /* V126: local-only OCR comparison: Tesseract.js + PaddleOCR.js. */
 (function(){
  var file=document.getElementById('ocrFile'),status=document.getElementById('ocrStatus'),target=null,worker=null,loading=null;
- var modal=null,canvas=null,ctx=null,img=null,dragging=false,startPt=null,rect=null;
+ var modal=null,canvas=null,ctx=null,img=null,dragging=false,startPt=null,rect=null,enhanceMode='contrast';
  function say(t){status.style.display='block';status.textContent=t;}
  function loadEngine(){
   if(window.Tesseract)return Promise.resolve(true);
@@ -1439,18 +1439,19 @@ addRecord();
  function makeModal(){
   if(modal)return;
   var style=document.createElement('style');style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.88);display:none;flex-direction:column;padding:12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222}#ocrCropModal .ocrCropActions{display:flex;gap:8px;margin-top:12px}#ocrCropModal button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:600}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#444;color:white}';document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrCropRun">Tesseract 本機 OCR</button><button type="button" class="primary" id="ocrPaddleRun">PaddleOCR 本機 OCR</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">兩種引擎都在手機瀏覽器本機辨識，不會上傳裁切圖片。第一次使用 PaddleOCR 需下載約 31 MB 模型及執行元件；載入後瀏覽器會快取。需網路載入程式與模型。</div>';
+  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 8px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button></div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrCropRun">Tesseract 本機 OCR</button><button type="button" class="primary" id="ocrPaddleRun">PaddleOCR 本機 OCR</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">先選原圖／灰階增強／高對比／二值化，再執行 OCR；兩種引擎都在手機瀏覽器本機辨識，不會上傳裁切圖片。第一次使用 PaddleOCR 需下載約 31 MB 模型及執行元件；載入後瀏覽器會快取。需網路載入程式與模型。</div>';
   document.body.appendChild(modal);canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
   document.getElementById('ocrCropClose').onclick=closeModal;
   document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
   document.getElementById('ocrCropRun').onclick=runOCR;
   document.getElementById('ocrPaddleRun').onclick=runPaddleOCR;
+  document.getElementById('ocrEnhanceModes').addEventListener('click',function(e){var b=e.target.closest('button[data-mode]');if(!b)return;enhanceMode=b.dataset.mode;Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.className=x===b?'primary':'secondary';});drawPreview();});
   canvas.addEventListener('pointerdown',function(e){var p=point(e);dragging=true;startPt=p;rect={x:p.x,y:p.y,w:0,h:0};canvas.setPointerCapture(e.pointerId);drawPreview();});
   canvas.addEventListener('pointermove',function(e){if(!dragging)return;var p=point(e);rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};drawPreview();});
   ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragging=false;});});
  }
  function point(e){var b=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(canvas.width,(e.clientX-b.left)*canvas.width/b.width)),y:Math.max(0,Math.min(canvas.height,(e.clientY-b.top)*canvas.height/b.height))};}
- function drawPreview(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);if(rect&&rect.w>2&&rect.h>2){ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.clearRect(rect.x,rect.y,rect.w,rect.h);ctx.drawImage(img,rect.x/imgScale,rect.y/imgScale,rect.w/imgScale,rect.h/imgScale,rect.x,rect.y,rect.w,rect.h);ctx.strokeStyle='#20e0a0';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);}}
+ function drawPreview(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();if(enhanceMode==='gray')ctx.filter='grayscale(1) contrast(1.35)';else if(enhanceMode==='contrast')ctx.filter='grayscale(1) contrast(1.8) brightness(1.04)';else if(enhanceMode==='binary')ctx.filter='grayscale(1) contrast(3.2)';else ctx.filter='none';ctx.drawImage(img,0,0,canvas.width,canvas.height);ctx.restore();if(rect&&rect.w>2&&rect.h>2){ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.clearRect(rect.x,rect.y,rect.w,rect.h);ctx.save();if(enhanceMode==='gray')ctx.filter='grayscale(1) contrast(1.35)';else if(enhanceMode==='contrast')ctx.filter='grayscale(1) contrast(1.8) brightness(1.04)';else if(enhanceMode==='binary')ctx.filter='grayscale(1) contrast(3.2)';else ctx.filter='none';ctx.drawImage(img,rect.x/imgScale,rect.y/imgScale,rect.w/imgScale,rect.h/imgScale,rect.x,rect.y,rect.w,rect.h);ctx.restore();ctx.strokeStyle='#20e0a0';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);}}
  var imgScale=1;
  function vvSize(){var v=window.visualViewport;return {w:v?v.width:window.innerWidth,h:v?v.height:window.innerHeight};}
  function fitModal(){if(!modal)return;var v=window.visualViewport;if(v){modal.style.left=v.offsetLeft+'px';modal.style.top=v.offsetTop+'px';modal.style.width=v.width+'px';modal.style.height=v.height+'px';}}
@@ -1472,22 +1473,11 @@ addRecord();
  function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
 
  function closeModal(){if(modal)modal.style.display='none';}
- // V127: build the selected crop as a real Blob for PaddleOCR.predict().
+ // V128: build the selected crop as a real Blob for PaddleOCR.predict().
  // The selection rectangle is measured on the preview canvas; convert it back
  // to the source image's native pixel coordinates before cropping.
  function cropBlob(){
-  return new Promise(function(resolve,reject){
-   if(!img||!rect||rect.w<8||rect.h<8){reject(new Error('尚未選取有效的文字區域。'));return;}
-   var sx=Math.max(0,rect.x/imgScale),sy=Math.max(0,rect.y/imgScale);
-   var sw=Math.min(img.naturalWidth-sx,rect.w/imgScale),sh=Math.min(img.naturalHeight-sy,rect.h/imgScale);
-   if(sw<2||sh<2){reject(new Error('裁切範圍太小，請重新框選。'));return;}
-   var cv=document.createElement('canvas');
-   cv.width=Math.max(1,Math.round(sw));cv.height=Math.max(1,Math.round(sh));
-   var cx=cv.getContext('2d');
-   cx.drawImage(img,sx,sy,sw,sh,0,0,cv.width,cv.height);
-   if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}
-   cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},'image/png');
-  });
+  return new Promise(function(resolve,reject){try{var cv=selectedCropCanvas();if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},'image/png');}catch(e){reject(e);}});
  }
  function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
  function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
@@ -1637,10 +1627,9 @@ addRecord();
   closeModal();
   try{
    say('正在準備 OCR…');var w=await getWorker();
-   var sx=Math.max(0,rect.x/imgScale),sy=Math.max(0,rect.y/imgScale),sw=Math.min(img.naturalWidth-sx,rect.w/imgScale),sh=Math.min(img.naturalHeight-sy,rect.h/imgScale);
-   var maxSide=Math.max(sw,sh),scale=maxSide>2600?2600/maxSide:1;
-   var base=document.createElement('canvas');base.width=Math.max(1,Math.round(sw*scale));base.height=Math.max(1,Math.round(sh*scale));
-   var bc=base.getContext('2d',{willReadFrequently:true});bc.imageSmoothingEnabled=scale<1;bc.imageSmoothingQuality='high';bc.drawImage(img,sx,sy,sw,sh,0,0,base.width,base.height);
+   var rawCrop=selectedCropCanvas(),maxSide=Math.max(rawCrop.width,rawCrop.height),scale=maxSide>2600?2600/maxSide:1;
+   var base=document.createElement('canvas');base.width=Math.max(1,Math.round(rawCrop.width*scale));base.height=Math.max(1,Math.round(rawCrop.height*scale));
+   var bc=base.getContext('2d',{willReadFrequently:true});bc.imageSmoothingEnabled=scale<1;bc.imageSmoothingQuality='high';bc.drawImage(rawCrop,0,0,base.width,base.height);
    var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
    var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
    var plan=[{n:'原始灰階',blur:0,contrast:false},{n:'溫和對比',blur:0,contrast:true},{n:'輕度去紋',blur:.45,contrast:true}];
