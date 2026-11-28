@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V114 OCR Crop</title>
+<title>Salamandra SN Report Generator V116 OCR Enhance</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1409,7 +1409,7 @@ addRecord();
 </script>
 
 <script>
-/* V114: select a region on the photo before OCR; OCR runs locally in browser. */
+/* V116: crop-first OCR with multiple enhancement and page-segmentation passes. */
 (function(){
  var file=document.getElementById('ocrFile'),status=document.getElementById('ocrStatus'),target=null,worker=null,loading=null;
  var modal=null,canvas=null,ctx=null,img=null,dragging=false,startPt=null,rect=null;
@@ -1430,7 +1430,7 @@ addRecord();
  function makeModal(){
   if(modal)return;
   var style=document.createElement('style');style.textContent='#ocrCropModal{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.88);display:none;flex-direction:column;padding:12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222}#ocrCropModal .ocrCropActions{display:flex;gap:8px;margin-top:12px}#ocrCropModal button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:600}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#444;color:white}';document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px">在照片上拖曳框出文字區域；可重新拖曳調整。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="primary" id="ocrCropRun">辨識框選範圍</button></div>';
+  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px">請盡量貼著文字拖曳框選，不要包含整個視窗、背景或大量空白；可重新拖曳調整。</div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="primary" id="ocrCropRun">增強辨識框選範圍</button></div>';
   document.body.appendChild(modal);canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
   document.getElementById('ocrCropClose').onclick=closeModal;
   document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
@@ -1447,20 +1447,44 @@ addRecord();
  function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
  function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
  async function runOCR(){
-  if(!rect||rect.w<8||rect.h<8){say('請先在照片上框選文字範圍。');return;}
+  if(!rect||rect.w<8||rect.h<8){say('請先在照片上緊貼文字框選；不要把整個視窗或背景一起框進去。');return;}
   closeModal();
   try{
    say('正在準備 OCR…');var w=await getWorker();
    var sx=rect.x/imgScale,sy=rect.y/imgScale,sw=rect.w/imgScale,sh=rect.h/imgScale;
-   var crop=document.createElement('canvas'),scale=3;crop.width=Math.max(1,Math.round(sw*scale));crop.height=Math.max(1,Math.round(sh*scale));
+   var crop=document.createElement('canvas'),scale=4;crop.width=Math.max(1,Math.round(sw*scale));crop.height=Math.max(1,Math.round(sh*scale));
    var c=crop.getContext('2d');c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(img,sx,sy,sw,sh,0,0,crop.width,crop.height);
-   // Increase contrast and convert to grayscale to help with printed labels.
-   var data=c.getImageData(0,0,crop.width,crop.height),d=data.data;for(var i=0;i<d.length;i+=4){var g=.299*d[i]+.587*d[i+1]+.114*d[i+2];g=Math.max(0,Math.min(255,(g-128)*1.35+128));d[i]=d[i+1]=d[i+2]=g;}c.putImageData(data,0,0);
-   say('正在辨識框選區域…');var result=await w.recognize(crop),raw=result&&result.data?result.data.text:'';
+   var src=c.getImageData(0,0,crop.width,crop.height),d=src.data,gray=new Uint8ClampedArray(crop.width*crop.height);
+   for(var i=0,j=0;i<d.length;i+=4,j++){gray[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];}
+   // Build separate grayscale/contrast and threshold versions. Avoid rotating a straight-on photo.
+   var variants=[];
+   function makeCanvas(process){var cv=document.createElement('canvas');cv.width=crop.width;cv.height=crop.height;var cx=cv.getContext('2d'),im=cx.createImageData(cv.width,cv.height),a=im.data;
+    for(var k=0;k<gray.length;k++){var g=gray[k],v=g;
+     if(process==='contrast')v=Math.max(0,Math.min(255,(g-128)*1.65+128));
+     if(process==='threshold')v=g>150?255:0;
+     if(process==='adaptive'){var x=k%crop.width,y=Math.floor(k/crop.width),sum=0,n=0;for(var yy=-2;yy<=2;yy++)for(var xx=-4;xx<=4;xx++){var px=x+xx,py=y+yy;if(px>=0&&px<crop.width&&py>=0&&py<crop.height){sum+=gray[py*crop.width+px];n++;}}v=g>(sum/n-8)?255:0;}
+     a[k*4]=a[k*4+1]=a[k*4+2]=v;a[k*4+3]=255;
+    }cx.putImageData(im,0,0);return cv;}
+   variants.push({name:'灰階',canvas:makeCanvas('gray')});
+   variants.push({name:'高對比',canvas:makeCanvas('contrast')});
+   variants.push({name:'黑白',canvas:makeCanvas('threshold')});
+   variants.push({name:'局部黑白',canvas:makeCanvas('adaptive')});
+   var modes=['6','7','11'],best=null,total=variants.length*modes.length,idx=0;
+   for(var vi=0;vi<variants.length;vi++)for(var mi=0;mi<modes.length;mi++){
+    idx++;await w.setParameters({tessedit_pageseg_mode:modes[mi]});
+    say('影像增強辨識… '+idx+'/'+total+'（'+variants[vi].name+' / 模式 '+modes[mi]+'）');
+    var result=await w.recognize(variants[vi].canvas),txt=result&&result.data?result.data.text:'',conf=result&&result.data&&typeof result.data.confidence==='number'?result.data.confidence:0;
+    var compact=String(txt).replace(/\s+/g,' ').trim(),useful=compact.replace(/[^A-Za-z0-9._:/-]/g,'').length;
+    var score=conf+Math.min(useful,50)*0.25;
+    if(!best||score>best.score)best={text:txt,confidence:conf,score:score,variant:variants[vi].name,mode:modes[mi]};
+   }
+   await w.setParameters({tessedit_pageseg_mode:'6'});
+   var raw=best?best.text:'';
+   say('最佳處理：'+(best?best.variant:'灰階')+'；信心值 '+(best?Math.round(best.confidence):0)+'%。');
    var candidate=pickValue(raw,target.classList.contains('netNameText')?'netNameText':'subbinText');
-   if(!candidate.trim()){say('框選範圍沒有辨識到文字，請重新框選或放大文字。');return;}
-   var edited=window.prompt('框選區域的 OCR 結果（可直接修正）：',candidate.trim());
-   if(edited!==null&&edited.trim()){target.value=edited.trim().replace(/\s+/g,' ');target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));say('已填入 '+(target.classList.contains('netNameText')?'NET NAME':'SUB-BIN')+'：'+target.value+'。請確認字元。');}else say('已取消填入。');
+   if(!candidate.trim()){say('沒有辨識到可靠文字。請縮小框選範圍，只框住清楚的字；模糊或螢幕摩爾紋無法靠 OCR 完全還原。');return;}
+   var edited=window.prompt('OCR 候選結果（可能有誤，請核對後修正）：',candidate.trim());
+   if(edited!==null&&edited.trim()){target.value=edited.trim().replace(/\s+/g,' ');target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));say('已填入 '+(target.classList.contains('netNameText')?'NET NAME':'SUB-BIN')+'：'+target.value+'。請再核對字元。');}else say('已取消填入。');
   }catch(err){say('OCR 失敗：'+(err&&err.message?err.message:String(err)));}
  }
  document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-ocr-target]');if(!btn)return;var card=btn.closest('.record');if(!card)return;target=card.querySelector('.'+btn.getAttribute('data-ocr-target'));file.value='';file.click();});
