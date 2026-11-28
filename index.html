@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V109</title>
+<title>Salamandra SN Report Generator V110</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -291,7 +291,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 </datalist>
 <div class="qrModal" id="qrModal" role="dialog" aria-modal="true">
 <div class="qrPanel">
-<h3>掃描 SN QR Code</h3>
+<h3>掃描 SN 條碼（QR / Data Matrix）</h3>
 <p>把 QR Code 放進畫面中央；光線不足可開閃光燈。也可以直接選照片辨識。</p>
 <div class="qrVideoWrap"><video class="qrVideo" id="qrVideo" playsinline muted autoplay></video></div>
 <div class="qrStatus small" id="qrStatus"></div>
@@ -312,7 +312,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <div><label>SN</label>
 <div class="snInputRow">
 <input class="sn" inputmode="numeric" placeholder="輸入 SN">
-<button type="button" class="scanQrBtn">📷 掃 QR</button>
+<button type="button" class="scanQrBtn">📷 掃碼</button>
 </div>
 </div>
 <div><label>Station</label><select class="station"><option>JTAG</option><option>FT</option><option>LC245</option></select><input class="stationCustom customField" placeholder="輸入 Station" style="display:none;margin-top:6px"></div>
@@ -1166,10 +1166,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V109 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V110 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V110</strong><br>支援 Data Matrix 條碼（你的 SN 標籤是這種，jsQR 只能讀 QR）：新增 ZXing 解碼元件，QR 與 Data Matrix 皆可辨識；SN 若帶「SN:」前綴會自動去除。<br>
      <strong>V109</strong><br>新增「📸 拍照辨識」：直接開啟手機內建相機（含相機的閃光燈）拍 QR 後自動辨識，不需要網頁相機權限；內嵌頁面無法開相機時改以此為主。<br>
      <strong>V108</strong><br>QR 解碼元件改為動態載入並加入備援來源（cdnjs → jsDelivr），開啟掃描時會自動重試，失敗時顯示具體原因。<br>
      <strong>V107</strong><br>新增 SN 旁「📷 掃 QR」：相機掃描 QR Code（支援閃光燈開關，裝置支援才會顯示）、也可選照片辨識；掃到後自動填入 SN。<br>
@@ -1225,29 +1226,48 @@ addRecord();
  var modal=document.getElementById('qrModal'),video=document.getElementById('qrVideo'),statusEl=document.getElementById('qrStatus'),torchBtn=document.getElementById('qrTorch'),fileIn=document.getElementById('qrFile');
  var stream=null,timer=null,target=null,busy=false,torchOn=false,detector=null;
  var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
- try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['qr_code']});}catch(e){detector=null;}
+ try{if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code','data_matrix']});}catch(e1){detector=new BarcodeDetector({formats:['qr_code']});}}}catch(e){detector=null;}
  function setStatus(t){statusEl.textContent=t||'';}
- var JSQR_URLS=['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'],loading=null;
+ var LIBS=[
+  {test:function(){return !!(window.ZXing&&window.ZXing.MultiFormatReader);},urls:['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js','https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js']},
+  {test:function(){return typeof window.jsQR==='function';},urls:['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js']}
+ ],loading=null;
+ function anyLib(){return LIBS.some(function(l){return l.test();});}
+ function loadScript(u,test){return new Promise(function(res){var sc=document.createElement('script');sc.src=u;sc.onload=function(){res(test());};sc.onerror=function(){res(false);};document.head.appendChild(sc);});}
  function loadJsQR(){
-  if(typeof window.jsQR==='function')return Promise.resolve(true);
   if(loading)return loading;
   loading=(async function(){
-   for(var i=0;i<JSQR_URLS.length;i++){
-    var ok=await new Promise(function(res){var sc=document.createElement('script');sc.src=JSQR_URLS[i];sc.onload=function(){res(typeof window.jsQR==='function');};sc.onerror=function(){res(false);};document.head.appendChild(sc);});
-    if(ok)return true;
+   for(var i=0;i<LIBS.length;i++){
+    if(LIBS[i].test())continue;
+    for(var k=0;k<LIBS[i].urls.length;k++){if(await loadScript(LIBS[i].urls[k],LIBS[i].test))break;}
    }
-   return false;
+   return anyLib();
   })().then(function(ok){loading=null;return ok;});
   return loading;
  }
  var LOAD_FAIL='解碼元件載入失敗：目前連不到 cdnjs／jsDelivr（可能離線，或被公司網路、瀏覽器的追蹤防護／廣告攔截擋住）。相機和選照片都需要它，請換網路或關閉攔截後重新整理頁面。';
- function decoderReady(){return !!detector||typeof window.jsQR==='function';}
- function cleanSN(t){return String(t||'').split(/\r?\n/)[0].trim();}
+ function decoderReady(){return !!detector||anyLib();}
+ function cleanSN(t){var v=String(t||'').split(/\r?\n/)[0].trim();var m=v.match(/^SN\s*[:：=]\s*(.+)$/i);return m?m[1].trim():v;}
  function stopCam(){clearInterval(timer);timer=null;if(stream){stream.getTracks().forEach(function(t){try{t.stop();}catch(e){}});stream=null;}try{video.srcObject=null;}catch(e){}torchOn=false;torchBtn.style.display='none';torchBtn.classList.remove('on');torchBtn.textContent='🔦 閃光燈：關';}
  function closeModal(){stopCam();modal.style.display='none';target=null;busy=false;}
  function finish(text){var v=cleanSN(text);if(!v||!target)return false;target.value=v;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}closeModal();return true;}
+ var zxReader=null,zxHints=null;
+ function zxingDecode(c){
+  try{
+   var Z=window.ZXing;
+   if(!zxReader){zxHints=new Map();zxHints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.DATA_MATRIX,Z.BarcodeFormat.QR_CODE]);zxHints.set(Z.DecodeHintType.TRY_HARDER,true);zxReader=new Z.MultiFormatReader();}
+   var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=c.width*c.height,lum=new Uint8ClampedArray(n);
+   for(var i=0,j=0;i<n;i++,j+=4)lum[i]=(d[j]*306+d[j+1]*601+d[j+2]*117)>>10;
+   var src=new Z.RGBLuminanceSource(lum,c.width,c.height);
+   for(var k=0;k<2;k++){
+    try{var bm=new Z.BinaryBitmap(new Z.HybridBinarizer(k?src.invert():src));var r=zxReader.decode(bm,zxHints);if(r&&r.getText)return r.getText();}catch(e){}
+   }
+  }catch(e){}
+  return '';
+ }
  async function decodeCanvas(c){
   if(detector){try{var r=await detector.detect(c);if(r&&r.length&&r[0].rawValue)return r[0].rawValue;}catch(e){}}
+  if(window.ZXing&&window.ZXing.MultiFormatReader){var zt=zxingDecode(c);if(zt)return zt;}
   if(typeof window.jsQR==='function'){var d=c.getContext('2d').getImageData(0,0,c.width,c.height);var q=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)return q.data;}
   return '';
  }
@@ -1308,7 +1328,7 @@ addRecord();
    if(t){if(finish(t))return;}
    await new Promise(function(r){setTimeout(r,0);});
   }
-  setStatus('照片中找不到 QR Code。請靠近一點、對焦、避免反光，或補光後重拍。');
+  setStatus('照片中找不到條碼。請靠近一點、對焦、避免反光，或補光後重拍。');
  }
  loadJsQR();
  var shotIn=document.getElementById('qrShot');
