@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V120</title>
+<title>Salamandra SN Report Generator V121</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,10 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V120 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V121 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
      <strong>V120</strong><br>OCR 新增「從相簿選照片」：按 📷 OCR 會先選「相機拍照」或「相簿導入」（建議用系統相機拍好再導入，畫質比網頁拍照清楚）；修正框選畫面在 iPhone 放大狀態下超出螢幕、被切掉的問題。<br>
      <strong>V119</strong><br>新增「📝 複製（備忘錄防連結）」：複製時在長數字（SN）與檔名的小數點後插入看不見的字元，避免 iPhone 備忘錄自動變成電話／網址連結；一般「複製全部」與輸出框內容不受影響。<br>
      <strong>V118</strong><br>OCR 針對螢幕翻拍摩爾紋改良：低通濾波＋統一字高＋多組參數投票；辨識結果會對照已知 NET NAME／SUB-BIN 清單（含你輸入過的項目）給出最接近的前 3 名，點選即可填入；框選畫面加入防摩爾紋拍攝提示。<br>
@@ -1520,10 +1521,30 @@ addRecord();
   }catch(e){}});
  }
  var genBtn=document.getElementById('generate');if(genBtn)genBtn.addEventListener('click',rememberKnown);
+ function knownWords(){
+  var set={},out=[];
+  knownFor('subbinText').forEach(function(item){var re=/(?:^|[\s-])([A-Za-z]{4,})(?=[\s-]|$)/g,m;while((m=re.exec(item))){var w=m[1];if(!set[w]){set[w]=1;out.push(w);}}});
+  out=out.filter(function(w){return !out.some(function(o){return o!==w&&o.length>w.length&&o.indexOf(w)>=0;});});
+  return out.sort(function(a,b){return b.length-a.length;});
+ }
+ // OCR often glues words together; re-insert spaces around words that appear (space-separated) in known SUB-BIN entries.
+ function repairSpaces(t){
+  knownWords().forEach(function(w){
+   var from=0,i;
+   while((i=t.indexOf(w,from))>=0){
+    var before=i>0?t.charAt(i-1):'',after=t.charAt(i+w.length)||'';
+    var pre=/[A-Za-z0-9]/.test(before)?' ':'',post=/[A-Za-z0-9]/.test(after)?' ':'';
+    t=t.slice(0,i)+pre+w+post+t.slice(i+w.length);
+    from=i+pre.length+w.length+post.length;
+   }
+  });
+  return t.replace(/\s{2,}/g,' ').trim();
+ }
+ window.__repairSpaces=repairSpaces;
  function rankKnown(text,field){
-  var list=knownFor(field),t=String(text||'').replace(/\s+/g,field==='netNameText'?'':' ').trim();
+  var list=knownFor(field),t=String(text||'').replace(/\s+/g,'').trim();
   if(!t)return [];
-  return list.map(function(k){var kk=field==='netNameText'?k.replace(/\s+/g,''):k;return {text:k,ratio:wdist(t,kk)/Math.max(t.length,kk.length)};}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3);
+  return list.map(function(k){var kk=k.replace(/\s+/g,'');return {text:k,ratio:wdist(t,kk)/Math.max(t.length,kk.length)};}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3);
  }
  window.__ocrRank=rankKnown;
  function makePick(){
@@ -1570,20 +1591,23 @@ addRecord();
    var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
    var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
    var plan=[{n:'低通 48',T:48,b:.8},{n:'低通 36',T:36,b:.4},{n:'低通 64',T:64,b:1.2},{n:'原圖',T:0,b:0}];
+   if(fieldKey==='subbinText')plan.push({n:'無白名單',T:48,b:.5,nowl:true});
    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:WL,preserve_interword_spaces:'1'});
    var cands=[],bestConf=0;
    for(var pi=0;pi<plan.length;pi++){
     say('辨識框選文字… '+(pi+1)+'/'+plan.length+'（'+plan[pi].n+'）');
+    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:plan[pi].nowl?'':WL,preserve_interword_spaces:'1'});
     var cv=plan[pi].T?prepVariant(base,plan[pi].T,plan[pi].b):grayToCanvas(grayOf(base),base.width,base.height);
     var res=await w.recognize(cv),txt=res&&res.data?res.data.text:'',conf=res&&res.data&&typeof res.data.confidence==='number'?res.data.confidence:0;
     var line=String(txt).split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(function(x){return x.length>1;}).join(' ').replace(/\s{2,}/g,' ').trim();
-    if(fieldKey==='netNameText')line=line.replace(/\s+/g,'');
+    if(fieldKey==='netNameText')line=line.replace(/\s+/g,'');else line=repairSpaces(line);
     if(line.length>1){cands.push({t:line,c:conf});if(conf>bestConf)bestConf=conf;}
    }
    // vote: most frequent text wins; ties go to higher confidence
-   var cnt={};cands.forEach(function(x){var k=x.t.toUpperCase();cnt[k]=(cnt[k]||0)+1;});
+   var cnt={};function ck(t){return t.replace(/\s+/g,'').toUpperCase();}
+   cands.forEach(function(x){var k=ck(x.t);cnt[k]=(cnt[k]||0)+1;});
    var top=0;Object.keys(cnt).forEach(function(k){if(cnt[k]>top)top=cnt[k];});
-   var pool=cands.filter(function(x){return cnt[x.t.toUpperCase()]===top;}).sort(function(a,b){return b.c-a.c;});
+   var pool=cands.filter(function(x){return cnt[ck(x.t)]===top;}).sort(function(a,b){var sa=(a.t.match(/ /g)||[]).length,sb=(b.t.match(/ /g)||[]).length;return sb-sa||b.c-a.c;});
    var candidate=pool.length?pool[0].t:'';
    // rank by the vote winner AND every other candidate; keep best distance per known item
    var merged={};
