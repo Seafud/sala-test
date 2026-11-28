@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V110</title>
+<title>Salamandra SN Report Generator V111</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -295,6 +295,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <p>把 QR Code 放進畫面中央；光線不足可開閃光燈。也可以直接選照片辨識。</p>
 <div class="qrVideoWrap"><video class="qrVideo" id="qrVideo" playsinline muted autoplay></video></div>
 <div class="qrStatus small" id="qrStatus"></div>
+<div class="small" id="qrDiag" style="margin-top:4px;word-break:break-all"></div>
 <div class="qrActions">
 <button type="button" id="qrTorch" class="secondary" style="display:none">🔦 閃光燈：關</button>
 <button type="button" id="qrShoot" class="secondary">📸 拍照辨識</button>
@@ -1166,10 +1167,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V110 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V111 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V111</strong><br>Data Matrix 辨識加強：新增 ZXing-wasm（zxing-cpp）為首選解碼器；相機與照片會同時試「整張＋中央＋四角放大」辨識；畫面顯示解碼器狀態與已分析張數，方便除錯。<br>
      <strong>V110</strong><br>支援 Data Matrix 條碼（你的 SN 標籤是這種，jsQR 只能讀 QR）：新增 ZXing 解碼元件，QR 與 Data Matrix 皆可辨識；SN 若帶「SN:」前綴會自動去除。<br>
      <strong>V109</strong><br>新增「📸 拍照辨識」：直接開啟手機內建相機（含相機的閃光燈）拍 QR 後自動辨識，不需要網頁相機權限；內嵌頁面無法開相機時改以此為主。<br>
      <strong>V108</strong><br>QR 解碼元件改為動態載入並加入備援來源（cdnjs → jsDelivr），開啟掃描時會自動重試，失敗時顯示具體原因。<br>
@@ -1224,11 +1226,13 @@ addRecord();
 /* V107: QR scanner (camera + torch + photo). Decoder: native BarcodeDetector if present, else jsQR. */
 (function(){
  var modal=document.getElementById('qrModal'),video=document.getElementById('qrVideo'),statusEl=document.getElementById('qrStatus'),torchBtn=document.getElementById('qrTorch'),fileIn=document.getElementById('qrFile');
- var stream=null,timer=null,target=null,busy=false,torchOn=false,detector=null;
+ var stream=null,timer=null,target=null,busy=false,torchOn=false,detector=null,frames=0,lastErr='';
  var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
  try{if('BarcodeDetector' in window){try{detector=new BarcodeDetector({formats:['qr_code','data_matrix']});}catch(e1){detector=new BarcodeDetector({formats:['qr_code']});}}}catch(e){detector=null;}
  function setStatus(t){statusEl.textContent=t||'';}
+ function showDiag(){var e=document.getElementById('qrDiag');if(!e)return;var w=!!(window.ZXingWASM&&window.ZXingWASM.readBarcodes),z=!!(window.ZXing&&window.ZXing.MultiFormatReader),j=typeof window.jsQR==='function';e.textContent='解碼器：原生'+(detector?'✓':'✗')+' ZXing-wasm'+(w?'✓':'✗')+' ZXing-js'+(z?'✓':'✗')+' jsQR'+(j?'✓':'✗')+'｜已分析 '+frames+' 張'+(lastErr?'｜錯誤：'+lastErr:'');}
  var LIBS=[
+  {test:function(){return !!(window.ZXingWASM&&window.ZXingWASM.readBarcodes);},urls:['https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.0/dist/iife/reader/index.js','https://cdn.jsdelivr.net/npm/zxing-wasm@2.1.0/dist/iife/reader/index.js']},
   {test:function(){return !!(window.ZXing&&window.ZXing.MultiFormatReader);},urls:['https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js','https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js']},
   {test:function(){return typeof window.jsQR==='function';},urls:['https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js','https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js']}
  ],loading=null;
@@ -1265,8 +1269,17 @@ addRecord();
   }catch(e){}
   return '';
  }
+ async function wasmDecode(c){
+  try{
+   var d=c.getContext('2d').getImageData(0,0,c.width,c.height);
+   var r=await window.ZXingWASM.readBarcodes(d,{tryHarder:true,formats:['DataMatrix','QRCode'],maxNumberOfSymbols:1});
+   if(r&&r.length&&r[0].text)return r[0].text;
+  }catch(e){lastErr=String((e&&e.message)||e).slice(0,80);}
+  return '';
+ }
  async function decodeCanvas(c){
   if(detector){try{var r=await detector.detect(c);if(r&&r.length&&r[0].rawValue)return r[0].rawValue;}catch(e){}}
+  if(window.ZXingWASM&&window.ZXingWASM.readBarcodes){var wt=await wasmDecode(c);if(wt)return wt;}
   if(window.ZXing&&window.ZXing.MultiFormatReader){var zt=zxingDecode(c);if(zt)return zt;}
   if(typeof window.jsQR==='function'){var d=c.getContext('2d').getImageData(0,0,c.width,c.height);var q=window.jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});if(q&&q.data)return q.data;}
   return '';
@@ -1277,7 +1290,10 @@ addRecord();
    var w=video.videoWidth,h=video.videoHeight,sc=Math.min(1,900/Math.max(w,h));
    canvas.width=Math.max(1,Math.round(w*sc));canvas.height=Math.max(1,Math.round(h*sc));
    ctx.drawImage(video,0,0,canvas.width,canvas.height);
-   var t=await decodeCanvas(canvas);if(t)finish(t);
+   var t=await decodeCanvas(canvas);
+   if(!t){var cw=Math.round(w*.6),ch=Math.round(h*.6),cs=Math.min(1,1000/Math.max(cw,ch));canvas.width=Math.max(1,Math.round(cw*cs));canvas.height=Math.max(1,Math.round(ch*cs));ctx.drawImage(video,Math.round(w*.2),Math.round(h*.2),cw,ch,0,0,canvas.width,canvas.height);t=await decodeCanvas(canvas);}
+   frames++;showDiag();
+   if(t)finish(t);
   }catch(e){}finally{busy=false;}
  }
  function setupTorch(){
@@ -1299,10 +1315,10 @@ addRecord();
   catch(e){setStatus(e&&e.name==='NotAllowedError'?'此頁面無法直接開啟相機（瀏覽器或內嵌頁面未開放相機權限）。請改按「📸 拍照辨識」：會開啟手機相機（可用相機的閃光燈），拍完自動辨識。':'無法開啟相機，可改用「選照片辨識」。');return;}
   if(!target){s.getTracks().forEach(function(t){t.stop();});return;}
   stream=s;video.srcObject=s;try{await video.play();}catch(e){}
-  setStatus(decoderReady()?'對準 QR Code，掃到會自動填入。':'載入解碼元件中…');
+  setStatus(decoderReady()?'對準條碼（距離約 10～15 公分），掃到會自動填入。':'載入解碼元件中…');showDiag();
   setupTorch();
   timer=setInterval(tick,250);
-  if(!decoderReady()){var okLoad=await loadJsQR();if(target){if(okLoad)setStatus('對準 QR Code，掃到會自動填入。');else setStatus(LOAD_FAIL);}}
+  if(!decoderReady()){var okLoad=await loadJsQR();if(target){if(okLoad)setStatus('對準條碼（距離約 10～15 公分），掃到會自動填入。');else setStatus(LOAD_FAIL);showDiag();}}
  }
  function boost(c){
   var x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),a=d.data,mn=255,mx=0,i,l;
@@ -1328,7 +1344,15 @@ addRecord();
    if(t){if(finish(t))return;}
    await new Promise(function(r){setTimeout(r,0);});
   }
-  setStatus('照片中找不到條碼。請靠近一點、對焦、避免反光，或補光後重拍。');
+  var rects=[[.25,.25,.5],[0,0,.6],[.4,0,.6],[0,.4,.6],[.4,.4,.6]];
+  for(var q=0;q<rects.length;q++){
+   var cw2=Math.round(bmp.width*rects[q][2]),ch2=Math.round(bmp.height*rects[q][2]),sx=Math.round(bmp.width*rects[q][0]),sy=Math.round(bmp.height*rects[q][1]),sc2=Math.min(1,1400/Math.max(cw2,ch2));
+   c.width=Math.max(1,Math.round(cw2*sc2));c.height=Math.max(1,Math.round(ch2*sc2));
+   x.drawImage(bmp,sx,sy,cw2,ch2,0,0,c.width,c.height);
+   var t2=await decodeCanvas(c);if(!t2){boost(c);t2=await decodeCanvas(c);}
+   frames++;if(t2&&finish(t2))return;
+  }
+  setStatus('照片中找不到條碼。請靠近一點、對焦、避免反光，或補光後重拍。');showDiag();
  }
  loadJsQR();
  var shotIn=document.getElementById('qrShot');
