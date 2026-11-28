@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V121</title>
+<title>Salamandra SN Report Generator V122</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1179,10 +1179,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V121 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V122 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V122</strong><br>修正 OCR 前處理過度縮小：不再把整個框選區域壓成固定 36–64px 高度，保留原始裁切解析度；改用原始灰階、輕度去紋及溫和對比版本辨識，避免清楚的大字被縮糊。<br>
      <strong>V121</strong><br>修正 OCR 辨識結果沒有空格：清單比對改為忽略空格；辨識多一組「無白名單」參數保留空格；依已知 SUB-BIN 單字（如 Measuring、HOTSWAP、TEMPERATURE）自動補回黏在一起的空格；同一結果多組投票時優先採用有空格的版本。<br>
      <strong>V120</strong><br>OCR 新增「從相簿選照片」：按 📷 OCR 會先選「相機拍照」或「相簿導入」（建議用系統相機拍好再導入，畫質比網頁拍照清楚）；修正框選畫面在 iPhone 放大狀態下超出螢幕、被切掉的問題。<br>
      <strong>V119</strong><br>新增「📝 複製（備忘錄防連結）」：複製時在長數字（SN）與檔名的小數點後插入看不見的字元，避免 iPhone 備忘錄自動變成電話／網址連結；一般「複製全部」與輸出框內容不受影響。<br>
@@ -1483,20 +1484,19 @@ addRecord();
   return o;
  }
  function grayToCanvas(g,w,h){var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d'),im=cx.createImageData(w,h),a=im.data;for(var i=0,j=0;j<w*h;i+=4,j++){var v=g[j];a[i]=a[i+1]=a[i+2]=v<0?0:(v>255?255:v);a[i+3]=255;}cx.putImageData(im,0,0);return cv;}
- // Low-pass (kills moire) then scale to a fixed text height, normalize polarity and contrast.
- function prepVariant(base,T,bk){
+ // V122: preserve native crop dimensions. Never squeeze the whole crop to a fixed text height.
+ // Optional very mild blur suppresses sensor/screen grain without destroying letter strokes.
+ function prepVariant(base,blurSigma,contrastMode){
   var w=base.width,h=base.height,g=grayOf(base);
-  g=gauss(g,w,h,h>T?bk*h/T:0);
-  var cur=grayToCanvas(g,w,h),nw=Math.max(8,Math.round(w*T/h));
-  while(cur.width*0.5>nw){var st=document.createElement('canvas');st.width=Math.round(cur.width/2);st.height=Math.max(1,Math.round(cur.height/2));var sx=st.getContext('2d');sx.imageSmoothingEnabled=true;sx.imageSmoothingQuality='high';sx.drawImage(cur,0,0,st.width,st.height);cur=st;}
-  var pad=10,cv=document.createElement('canvas');cv.width=nw+pad*2;cv.height=T+pad*2;
-  var cx=cv.getContext('2d',{willReadFrequently:true}),bg=Math.round(g[0]);
-  cx.fillStyle='rgb('+bg+','+bg+','+bg+')';cx.fillRect(0,0,cv.width,cv.height);
-  cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(cur,pad,pad,nw,T);
-  var d=cx.getImageData(0,0,cv.width,cv.height),a=d.data,n=cv.width*cv.height,mean=0,mn=255,mx=0,i;
-  for(i=0;i<a.length;i+=4){mean+=a[i];if(a[i]<mn)mn=a[i];if(a[i]>mx)mx=a[i];}
-  mean/=n;var inv=mean<110,rg=Math.max(1,mx-mn);
-  for(i=0;i<a.length;i+=4){var v=(a[i]-mn)*255/rg;if(inv)v=255-v;a[i]=a[i+1]=a[i+2]=v;}
+  if(blurSigma>0)g=gauss(g,w,h,blurSigma);
+  var cv=grayToCanvas(g,w,h);
+  if(!contrastMode)return cv;
+  var cx=cv.getContext('2d',{willReadFrequently:true}),d=cx.getImageData(0,0,w,h),a=d.data,mn=255,mx=0,mean=0,i,n=w*h;
+  for(i=0;i<a.length;i+=4){var v=a[i];if(v<mn)mn=v;if(v>mx)mx=v;mean+=v;}
+  mean/=n;
+  // Clip only a small amount at each end; avoid aggressive thresholding on clean printed text.
+  var lo=mn+(mx-mn)*0.025,hi=mx-(mx-mn)*0.025,rg=Math.max(1,hi-lo);
+  for(i=0;i<a.length;i+=4){var q=(a[i]-lo)*255/rg;q=Math.max(0,Math.min(255,q));a[i]=a[i+1]=a[i+2]=q;}
   cx.putImageData(d,0,0);return cv;
  }
  window.__ocrPrepVariant=prepVariant;
@@ -1590,14 +1590,14 @@ addRecord();
    var bc=base.getContext('2d',{willReadFrequently:true});bc.imageSmoothingEnabled=scale<1;bc.imageSmoothingQuality='high';bc.drawImage(img,sx,sy,sw,sh,0,0,base.width,base.height);
    var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
    var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
-   var plan=[{n:'低通 48',T:48,b:.8},{n:'低通 36',T:36,b:.4},{n:'低通 64',T:64,b:1.2},{n:'原圖',T:0,b:0}];
-   if(fieldKey==='subbinText')plan.push({n:'無白名單',T:48,b:.5,nowl:true});
+   var plan=[{n:'原始灰階',blur:0,contrast:false},{n:'溫和對比',blur:0,contrast:true},{n:'輕度去紋',blur:.45,contrast:true}];
+   if(fieldKey==='subbinText')plan.push({n:'原始灰階（無白名單）',blur:0,contrast:false,nowl:true});
    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:WL,preserve_interword_spaces:'1'});
    var cands=[],bestConf=0;
    for(var pi=0;pi<plan.length;pi++){
     say('辨識框選文字… '+(pi+1)+'/'+plan.length+'（'+plan[pi].n+'）');
     await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:plan[pi].nowl?'':WL,preserve_interword_spaces:'1'});
-    var cv=plan[pi].T?prepVariant(base,plan[pi].T,plan[pi].b):grayToCanvas(grayOf(base),base.width,base.height);
+    var cv=prepVariant(base,plan[pi].blur,plan[pi].contrast);
     var res=await w.recognize(cv),txt=res&&res.data?res.data.text:'',conf=res&&res.data&&typeof res.data.confidence==='number'?res.data.confidence:0;
     var line=String(txt).split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(function(x){return x.length>1;}).join(' ').replace(/\s{2,}/g,' ').trim();
     if(fieldKey==='netNameText')line=line.replace(/\s+/g,'');else line=repairSpaces(line);
