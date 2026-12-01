@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V133</title>
+<title>Salamandra / GAUR / BISON SN Report Generator V134</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -14,7 +14,7 @@ h1{font-size:23px;margin:4px 0 6px}.hint{color:#606770;font-size:14px;margin:0 0
 label{display:block;font-size:13px;font-weight:650;margin:0 0 5px;color:#424850}
 input,select,textarea{width:100%;font:inherit;border:1px solid #cbd1d8;border-radius:9px;padding:11px;background:#fff;color:#202124;min-height:44px}
 textarea{min-height:100px;resize:vertical;line-height:1.45}
-.full{grid-column:1/-1}.grid>.full{width:100%}.rcPartFields{display:none;margin-top:8px}.rcPartFields.show{display:block}.rcPartFields input{margin-top:7px}.subbin{display:none}.subbin.show{display:block}
+.full{grid-column:1/-1}.grid>.full{width:100%}.subbin{display:none}.subbin.show{display:block}
 button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer}
 .primary{background:#1769d2;color:white}.secondary{background:#e9eef5;color:#253348}.danger{background:#fff0f0;color:#b42318}
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
@@ -84,6 +84,10 @@ button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650
 .snInputRow{display:flex;gap:8px;align-items:stretch}
 .ocrInputRow{display:flex;gap:7px;align-items:stretch}.ocrInputRow input{min-width:0;flex:1}.ocrBtn{flex:0 0 auto;background:#2563a6;color:#fff;padding:0 12px;white-space:nowrap;font-size:13px}.ocrNote{font-size:11px;color:#64748b;margin-top:4px}
 .ocrStatus{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;background:#eef5ff;color:#23466e;font-size:13px;line-height:1.45;word-break:break-word} :root.dark .ocrStatus{background:#172b43;color:#c7ddff}
+.srFileInput{position:fixed!important;left:-9999px!important;top:0!important;width:1px!important;height:1px!important;opacity:0.01!important;pointer-events:none!important}
+.fileLabelBtn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;text-align:center;box-sizing:border-box}
+.ftCategorySelect{margin-bottom:7px}
+.errorSelect.ftReady{animation:moveFlash .55s ease-out}
 #ocrToast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100002;display:none;max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:#1e3a5f;color:#fff;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center}
 .snInputRow .sn{min-width:0;flex:1}
 .scanQrBtn{flex:0 0 auto;border:0;border-radius:9px;padding:0 14px;background:#2563a6;color:#fff;font-weight:650;font-size:14px;white-space:nowrap}
@@ -224,8 +228,8 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <body>
 <div class="wrap">
 <div id="appearanceBar"><span class="appearanceLabel">外觀</span><button type="button" id="themeToggle" class="secondary">🌙 深色</button><span class="appearanceLabel">字體</span><button type="button" id="fontDown" class="secondary">A−</button><button type="button" id="fontUp" class="secondary">A＋</button><button type="button" id="fontReset" class="secondary">重設</button></div>
-<h1>Salamandra SN Report Generator</h1>
-<p class="hint">Salamandra 維修紀錄：輸入 SN、Station、Error Code、Status 及 SUB-BIN，再產生可直接貼到聊天群的報告。</p>
+<div id="wechatBanner" style="display:none;background:#fff7ed;border:1px solid #fb923c;color:#9a3412;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.5"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><strong>⚠️ 偵測到微信內建瀏覽器</strong><br>微信內建瀏覽器可能會清除暫存或限制拍照／OCR。建議點右上角 <strong>⋯</strong> → <strong>「在瀏覽器打開」</strong>（Chrome／Edge／系統瀏覽器）以穩定保存暫存與使用 OCR。</div><button type="button" id="wechatBannerClose" style="background:transparent;color:#9a3412;padding:2px 6px;font-size:16px;min-height:auto">×</button></div></div><h1>SN Report Generator（Salamandra / GAUR / BISON）</h1>
+<p class="hint">維修紀錄產生器：選擇型號（SALAMANDRA / GAUR / BISON）自動切換對應 Error Code 庫；JTAG 顯示 NET NAME，FT 顯示 SUB-BIN。</p>
 <div id="records"></div>
 <div class="actions">
 <button class="secondary" id="add">＋ 新增一筆</button>
@@ -242,7 +246,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 
 • 產生報告：按上方「產生報告」，結果會顯示在這裡。
 • 回填欄位：貼上既有報告後按「從輸出回填欄位」，系統會盡量自動選取對應選單；無法辨識的步驟會保留原文。
-• 生成一日報告：先將當天所有報告貼到這裡，再按下方「生成一日報告」，系統會整理有 SN 的紀錄、重新編號，並移除 RC 清號代碼。
+• 生成一日報告：先將當天所有報告貼到這裡，再按下方「生成一日報告」，系統會整理有 SN 的紀錄並自動重新編號。
 
 提示：開始輸入或貼上內容後，這段灰色說明會自動消失。"></textarea>
 <div class="actions" style="margin:10px 0 0"><button class="secondary" id="dailyReport" type="button">生成一日報告</button></div>
@@ -308,29 +312,54 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <div class="small" id="qrDiag" style="margin-top:4px;word-break:break-all"></div>
 <div class="qrActions">
 <button type="button" id="qrTorch" class="secondary" style="display:none">🔦 閃光燈：關</button>
-<button type="button" id="qrShoot" class="secondary">📸 拍照辨識</button>
-<button type="button" id="qrPhoto" class="secondary">🖼 選照片辨識</button>
+<label for="qrShot" id="qrShoot" class="secondary fileLabelBtn">📸 拍照辨識</label>
+<label for="qrFile" id="qrPhoto" class="secondary fileLabelBtn">🖼 選照片辨識</label>
 <button type="button" id="qrClose" class="qrClose">關閉</button>
 </div>
-<input type="file" id="qrFile" accept="image/*" style="display:none">
-<input type="file" id="qrShot" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="qrFile" accept="image/*" class="srFileInput">
+<input type="file" id="qrShot" accept="image/*" capture="environment" class="srFileInput">
 </div>
 </div>
-<input type="file" id="ocrFile" accept="image/*" capture="environment" style="display:none">
-<input type="file" id="ocrFileLib" accept="image/*" style="display:none">
+<input type="file" id="ocrFile" accept="image/*" capture="environment" class="srFileInput">
+<input type="file" id="ocrFileLib" accept="image/*" class="srFileInput">
 <div id="ocrToast" role="status" aria-live="polite"></div>
 <div id="recordTemplate" style="display:none">
 <section class="card record">
 <div class="cardhead"><h2>資料 <span class="num"></span></h2><button class="danger remove" type="button">刪除此筆</button></div>
 <div class="grid">
+<div class="full"><label>型號（SALAMANDRA / GAUR / BISON）</label>
+<select class="modelSelect">
+<option value="SALAMANDRA">SALAMANDRA</option>
+<optgroup label="GAUR">
+<option value="GAUR:SA004350">GAUR:SA004350</option>
+<option value="GAUR:SA004350_1">GAUR:SA004350_1</option>
+<option value="GAUR:SA004350_2">GAUR:SA004350_2</option>
+<option value="GAUR:SA004350_3">GAUR:SA004350_3</option>
+<option value="GAUR:SA007000">GAUR:SA007000</option>
+<option value="GAUR:SA007005">GAUR:SA007005</option>
+<option value="GAUR:SA007007">GAUR:SA007007</option>
+</optgroup>
+<optgroup label="BISON">
+<option value="BISON:SA007010">BISON:SA007010</option>
+<option value="BISON:SA007020">BISON:SA007020</option>
+<option value="BISON:SA007030">BISON:SA007030</option>
+<option value="BISON:SA007040">BISON:SA007040</option>
+<option value="BISON:SA007050">BISON:SA007050</option>
+<option value="BISON:SA007050_1">BISON:SA007050_1</option>
+</optgroup>
+<option value="__custom">自訂輸入</option>
+</select>
+<input class="modelCustom" placeholder="輸入自訂型號，例如 GAUR:SA004350" style="display:none;margin-top:6px">
+</div>
 <div><label>SN</label>
 <div class="snInputRow">
 <input class="sn" inputmode="numeric" placeholder="輸入 SN">
 <button type="button" class="scanQrBtn">📷 掃碼</button>
 </div>
 </div>
-<div><label>Station</label><select class="station"><option>JTAG</option><option>FT</option><option>LC245</option></select><input class="stationCustom customField" placeholder="輸入 Station" style="display:none;margin-top:6px"></div>
-<div class="full"><label>Error Code</label><div class="small">JTAG 顯示 JTAG/CVF；FT 顯示 FT 測試項目；LC245 可自訂 Error Code。</div>
+<div><label>Station</label><select class="station"><option value="JTAG">JTAG</option><option value="FT">FT</option><option value="LC245">LC245</option></select><input class="stationCustom customField" placeholder="輸入 Station" style="display:none;margin-top:6px"></div>
+<div class="full"><label>Error Code</label><div class="small errorHelp">JTAG 顯示 JTAG/CVF；FT 顯示 FT 測試項目；切換 GAUR／BISON 時自動切換為 GAUR／BISON 錯誤碼庫。</div>
+<select class="ftCategorySelect" style="display:none"></select>
 <select class="errorSelect">
 <option value="">請選擇 Error Code</option>
 <option value="__custom">自訂輸入</option>
@@ -429,34 +458,9 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <div class="statusSteps"></div>
 <button class="secondary addStep" type="button" style="margin-top:7px">＋ 新增 Status</button>
 </div>
-<div class="full"><label>NET NAME</label><div class="ocrInputRow"><input class="netNameText" list="netNameOptions" placeholder="選擇常用 NET NAME，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="netNameText">📷 OCR</button></div></div>
-<div class="full"><label>SUB-BIN</label><div class="ocrInputRow"><input class="subbinText" list="subbinOptions" placeholder="選擇常用 SUB-BIN，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="subbinText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 NET NAME／SUB-BIN 的值；保留原始細節辨識，結果需人工確認。</div></div>
+<div class="full netNameWrap"><label>NET NAME</label><div class="ocrInputRow"><input class="netNameText" list="netNameOptions" placeholder="選擇常用 NET NAME，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="netNameText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 NET NAME 的值；結果需人工確認。</div></div>
+<div class="full subbinWrap" style="display:none"><label>SUB-BIN</label><div class="ocrInputRow"><input class="subbinText" list="subbinOptions" placeholder="選擇常用 SUB-BIN，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="subbinText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 SUB-BIN 的值；已內建 Error Code 對應清單輔助 OCR 收斂，結果需人工確認。</div></div>
 <div class="full ocrStatus" role="status" aria-live="polite"></div>
-<div class="full rcSection" style="display:none"><label>RC 清號代碼</label>
-<select class="rcCode">
-<option value="">不選擇 RC</option>
-<option value="RC35">RC35 — 未做過任何拆解／NTF</option>
-<option value="RC56">RC56 — 沒有換料，僅重新組裝 Cable 或板子</option>
-<option value="RC48">RC48 — 需更換料件（Cable／板子）</option>
-</select>
-<div class="rcPartFields">
-<label>更換零件 / Part</label>
-<select class="rcPart">
-<option value="">選擇零件</option>
-<option value="Cable / Harness">Cable / Harness</option>
-<option value="MGMT Board">MGMT Board</option>
-<option value="SWB">SWB</option>
-<option value="PDB">PDB</option>
-<option value="OSFP Board">OSFP Board</option>
-<option value="BMC">BMC</option>
-<option value="SSD">SSD</option>
-<option value="Leakage Sensor">Leakage Sensor</option>
-<option value="J48 Sensor">J48 Sensor</option>
-<option value="Other">Other / 自填</option>
-</select>
-<input class="rcPartCustom" placeholder="補充型號／位置（可留空；選 Other 時填零件名稱）">
-</div>
-</div>
 </div>
 </section>
 </div>
@@ -469,7 +473,7 @@ var statusGroups=[
   {label:'Test resistance',result:'resistance_test'}
  ]},
  {name:'維修／處理',items:[
-  {label:'Reburn JTAG',result:true},{label:'Retest DFT',result:true},{label:'ICT',result:true},
+  {label:'Retest JTAG',result:true},{label:'Reburn JTAG',result:true},{label:'Retest DFT',result:true},{label:'ICT',result:true},
   {label:'Reassemble',result:'reassemble_part'},
   {label:'Assemble',result:'assemble_part'},
   {label:'Replace',result:'replace_part'},{label:'Need RE to change',result:'handoff_part'},{label:'Need RE to rework',result:'handoff_part'},
@@ -480,50 +484,459 @@ var statusGroups=[
   {label:'NTF',result:null},{label:'Need further debug',result:null},{label:'Check out',result:null},{label:'自訂輸入',result:'custom'}
  ]}
 ];
-function getAssemblePartText(row){
- var target=row.querySelector('.reTarget').value;
- var detail=row.querySelector('.partDetail').value.trim();
- var cable=row.querySelector('.cableCustom').value.trim();
- var hv=row.querySelector('.harnessVariant').value;
- var custom=row.querySelector('.partCustom').value.trim();
- if(!target)return '';
- if(target==='Other')return custom;
- if(target==='Cable')return 'Cable / Harness'+(cable?' '+cable:'');
- if(target==='Harness')return 'Cable / Harness'+(hv?' '+hv:'')+(detail?' '+detail:'');
- var map={'OSFP board':'OSFP Board','MGMT board':'MGMT Board','I/O board':'Other'};
- var part=map[target]||target;
- if(target==='I/O board')return 'I/O board'+(detail?' '+detail:'');
- return part+(detail?' '+detail:'');
-}
-function updateRCVisibility(card){
- var found=false,hasNTF=false,assembleRow=null;
- card.querySelectorAll('.stepRow').forEach(function(row){
-  var sel=row.querySelector('.stepSelect');
-  if(!sel||!sel.value||sel.value==='custom')return;
-  var ids=sel.value.split('_'),item=statusGroups[Number(ids[0])]&&statusGroups[Number(ids[0])].items[Number(ids[1])];
-  if(item&&item.label==='Check out')found=true;
-  if(item&&item.label==='NTF')hasNTF=true;
-  if(item&&item.result==='assemble_part')assembleRow=row;
+var GB_JTAG_ERRORS=[
+ '7 : Gaur_CPLD_TAP2_infrastructure_inf.cvf Completed 1 0 1',
+ '8 : Run_Authenticator.etf Failed 1 0 1',
+ '9 : Run_Authenticator.etf Failed 1 0 1',
+ '11 : Gaur_CPLD_TAP2_infrastructure_inf.cvf Failed 1 0 1',
+ '14 : Gaur_CPLDs_Erase_All.stp Failed 1 0 1',
+ '16 : SW_U438_PCAL6524_A3_Configure_All_Ports_Inputs_scr.cvf Failed 1 0 1',
+ '22 : Bison_ASIC1_MP2891_Program_0x62_Verify_ID.etf Failed 1 0 1',
+ '22 : Gaur_ASIC1_MP2891_Program_0x62_Verify_ID.etf Failed 1 0 1',
+ '23 : Gaur_ASIC1_MP2891_Program_0x63_Verify_ID.etf Failed 1 0 1',
+ '32 : Gaur_ASIC1_MP2891_Program_0x6E_Verify_ID.etf Failed 1 0 1',
+ '52 : Gaur_ASIC1_MP2891_Program_0x6C_Rev0200.etf Failed 1 0 1',
+ '77 : CMEX_U51_BIOS_Flash_program.etf Failed 1 0 1',
+ '80 : CMEX_U52_BIOS_Flash_program.etf Failed 1 0 1',
+ '81 : CMEX_U51_BIOS_Flash_program_8MHz.etf Failed 1 0 1',
+ '107 : Gaur_AMD_mid_TAP3_Infrastructure_inf.cvf Failed 1 0 1',
+ '118 : Gaur_AMD_mid_TAP3_Infrastructure_inf.cvf Failed 1 0 1',
+ '120 : AMD_mid_U57_Program.fpi Failed 1 0 1',
+ '120 : Bison_AMD_mid_TAP3_Infrastructure_inf.cvf Failed 1 0 1',
+ '126 : Pwr_Good_5V_CLK_Sense-all_ct.cvf Failed 1 0 1',
+ '134 : Pwr_Good_3.3V_OSC_Sense-all_ct.cvf Failed 1 0 1',
+ '137 : Pwr_Good_VDD_M_T_Sense-all_ct.cvf Failed 1 0 1',
+ '143 : Pwr_Good_HVDD_T_Sense-all_ct.cvf Failed 1 0 1',
+ '146 : Pwr_Good_DVDD_M_T_Sense-all_ct.cvf Failed 1 0 1',
+ '150 : Pwr_Good_VDD_M_T_Sense-all_ct.cvf Failed 1 0 1',
+ '179 : Gaur_ALBATROSS_TAP1_infrasructure_inf.cvf Failed 1 0 1',
+ '181 : Gaur_TAP1_TAP2_TAP3_infrastructure_inf.cvf Failed 1 0 1',
+ '182 : Gaur_TAP1_TAP2_TAP3_interconnect_ic.cvf Failed 1 0 1',
+ '183 : Gaur_TAP1_TAP2_TAP3_BusWire_bus.cvf Failed 1 0 1',
+ '184 : Gaur_TAP1_TAP2_TAP3_PU&PD_pull.cvf Failed 1 0 1',
+ '185 : PPB_Boards_1_4_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '186 : PPB_Boards_5_8_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '187 : PPB_Boards_9_12_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '188 : PPB_Boards_13_16_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '189 : PPB_Boards_17_20_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '190 : PPB_Boards_21_24_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '191 : PPB_Boards_25_28_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '192 : PPB_Boards_29_32_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '194 : AMD_U23_SN74LVC2G66_ct.cvf Failed 1 0 1',
+ '198 : AMD_CMEX_J2_SODIMM_EEPROM_Test_ct.cvf Failed 1 0 1',
+ '199 : SW_U27_M24C32_A1_FRU_Via_U151_U152_Bit_6_VPD_R_W_scr.cvf Failed 1 0 1',
+ '200 : SW_U427_LSF0101_ct.cvf Failed 1 0 1',
+ '205 : SW_U328_LSF0108_Via_U472_U473_ct.cvf Failed 1 0 1',
+ '208 : SW_U434_74LVC2G66_Via_U151_U152_Bit_3_ct.cvf Failed 1 0 1',
+ '210 : SW_U330_MX25L25645G_Flash-ID_ct.cvf Failed 1 0 1',
+ '213 : SW_U206_LPM_PRST_P57_P60_ct.cvf Failed 1 0 1',
+ '219 : SW_U200_LPM_PRST_P45_P48_ct.cvf Failed 1 0 1',
+ '225 : SW_U194_LPM_PRST_P33_P36_ct.cvf Failed 1 0 1',
+ '230 : SW_U189_RST_INT_P25_P28_ct.cvf Failed 1 0 1',
+ '231 : SW_U188_LPM_PRST_P21_P24_ct.cvf Failed 1 0 1',
+ '233 : SW_U186_LPM_PRST_P13_P16_ct.cvf Failed 1 0 1',
+ '242 : Bison_TAP1_TAP2_TAP3_PU&PD_pull.cvf Failed 1 0 1',
+ '243 : Bison_TAP1_TAP2_TAP3_PU&PD_pull.cvf Failed 1 0 1',
+ '243 : PPB_Boards_1_4_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '244 : PPB_Boards_5_8_Present_Pwr-Good_Step-By-Step_ct.cvf Failed 1 0 1',
+ '253 : TIME1_U8_SiTime_BR24G128_EEPROM_Via_CPLD_SW_U151_U152_Bit_3 Failed 1 0 1',
+ '254 : TIME1_U8_SiTime_Prog.fpi Failed 1 0 1',
+ '258 : SW_U427_LSF0101_ct.cvf Failed 1 0 1',
+ '258 : TIME1_SiTime_SYNC_BRD1_Sense_ct.cvf Failed 1 0 1',
+ '260 : TIME2_U8_SiTime_BR24G128_EEPROM_Via_CPLD_SW_U151_U152_Bit_3 Failed 1 0 1',
+ '262 : SW_U327_LSF0108_Via_U472_U473_ct.cvf Failed 1 0 1',
+ '265 : TIME2_SiTime_SYNC_BRD2_Sense_ct.cvf Failed 1 0 1',
+ '295 : SW_Main_U55_ISP000851_Rev0800_OPN_Program.stp Failed 1 0 1',
+ '296 : SW_Ports1_U58_ISP000625_Rev0500_OPN_Program.stp Failed 1 0 1',
+ '297 : SW_Ports2_U57_ISP000594_Rev0400_OPN_Program.stp Failed 1 0 1',
+ '298 : AMD_U22_ISP000579_Rev0300_OPN_Program.stp Failed 1 0 1',
+ '312 : TIME1_U8_SiTime_BR24G128_EEPROM_Via_CPLD_SW_U151_U152_Bit_3 Failed 1 0 1'
+];
+var GB_FT_GROUPS=[
+ {label:'Power On / Initial',items:[
+  'initial_setup_jig_control-jig_power_on-ERROR-AttributeError;',
+  'initial_setup_jig_control-setup-ERROR-RuntimeError;',
+  'initial_setup-initialize_dhcp_conf-ERROR-ShellException;',
+  'initial_setup-mft_revision-FAIL-MEASUREMENT;',
+  'initial_setup-mst_restart-ERROR-ShellException;',
+  'INITIAL-CHECK_SETUP-Interrupted',
+  'INITIAL-CPLD_REVISION_TEST-FAIL_CPLD_LPC_MFT_HOST_READ_TRANSACTION;',
+  'INITIAL-GET_ULT_DATA;',
+  'INITIAL-INITIAL_SETUP;',
+  'INITIAL-INITIAL_SETUP-FAIL_CPU_RS232_CPU_BOOT;',
+  'INITIAL-INITIAL_SETUP-FAIL_CPU_RS232_DHCP;',
+  'INITIAL-INITIAL_SETUP-FAIL_CPU_RS232_FILE_COPY;',
+  'INITIAL-INITIAL_SETUP-FAIL_CPU_RS232_RESULT;',
+  'INITIAL-INITIAL_SETUP-FAIL_IP_POWER_CMD;',
+  'INITIAL-INITIAL_SETUP-UNKNOWN;',
+  'power_on-burn_os_if_needed_and_boot_os-ERROR-OutOfBandException;',
+  'power_on-burn_os_if_needed_and_boot_os-ERROR-TimeoutError;',
+  'power_on-config_static_ip-ERROR-Exception;',
+  'power_on-create_mst_devices-ERROR-ShellException;',
+  'power_on-create_mst_devices-ERROR-TIMEOUT;',
+  'power_on-ip_power_status-ERROR-InvalidResponseId;',
+  'power_on-ip_power_status-ERROR-Timeout;',
+  'power_on-read_fuse_missmatch-FAIL-MEASUREMENT;',
+  'power_on-update_pcie_dev-ERROR-ValueError;',
+  'power_on_before_stress-power_cycle_and_boot_os_before_stress-ERROR-Exception;',
+  'power_on_before_stress-power_cycle_and_boot_os_before_stress-ERROR-ShellException;',
+  'power_on_with_fw-power_cycle_and_boot_os_with_mem_test-ERROR-OutOfBandException;',
+  'power_on_with_fw-update_pcie_dev-ERROR-ValueError;',
+  'enter_livefish_mode-reboot_and_boot_os-ERROR-OutOfBandException;',
+  'enter_livefish_mode-verify_lf_mode-FAIL-MEASUREMENT;',
+  'test_teardown-jig_init-ERROR-Timeout;',
+  'test_teardown-jig_power_off-ERROR-AttributeError;',
+  'test_teardown-jig_power_off-ERROR-MTCRError;',
+  'test_teardown-jig_power_off-ERROR-UserInputTimeout;',
+  'test_teardown-rescan_labels-FAIL-MEASUREMENT;'
+ ]},
+ {label:'PSU / Monitoring / Fans',items:[
+  'check_fru_eeprom_data-get_psu_data-ERROR-Exception;',
+  'check_fru_eeprom_data-get_psu_data-ERROR-TimeoutError;',
+  'check_fru_eeprom_data-get_psu_data-FAIL-MEASUREMENT;',
+  'fans-fans_test-FAIL-MEASUREMENT;',
+  'monitoring_under_stress_and_informative_thermal_data-informative_monitoring_for_thrmal_debug-FAIL-MEASUREMENT;',
+  'monitoring_with_osfp_load_enable-monitoring_a-FAIL-MEASUREMENT;',
+  'monitoring_without_osfp_load_enable-monitoring_a-FAIL-MEASUREMENT;',
+  'monitoring_without_osfp_load_enable-monitoring_b-ERROR-MTCRError;',
+  'monitoring_without_osfp_load_enable-monitoring_b-ERROR-TimeoutError;',
+  'monitoring_without_osfp_load_enable-monitoring_b-FAIL-MEASUREMENT;',
+  'prog_power_regulators-prog_power_regulators_asics-ERROR-MTCRError;',
+  'prog_power_regulators-prog_power_regulators_asics-ERROR-TimeoutError;',
+  'ps_1_2_monitoring-ps_1_2_leg_status_verify-FAIL-MEASUREMENT;',
+  'ps_1_2_monitoring-ps2_monitoring_b-FAIL-MEASUREMENT;',
+  'ps_1_4_monitoring-ps4_monitoring_a-ERROR-Exception;',
+  'ps_1_4_monitoring-ps4_monitoring_b-FAIL-MEASUREMENT;',
+  'ps_3_4_monitoring-ps_3_4_leg_status_verify-FAIL-MEASUREMENT;',
+  'ps_3_4_monitoring-ps3_monitoring_b-FAIL-MEASUREMENT;'
+ ]},
+ {label:'OSFP',items:[
+  'osfp_power_enable-osfp_load_enable-ERROR-MTCRError;',
+  'osfp_power_enable-osfp_load_enable-ERROR-ValueError;',
+  'osfp-attributes-FAIL-MEASUREMENT;',
+  'osfp-low_speed_lpmod-ERROR-MTCRError;',
+  'osfp-low_speed_lpmod-FAIL-MEASUREMENT;',
+  'osfp-low_speed_modprs_int-FAIL-MEASUREMENT;',
+  'osfp-mnb_test_modedisable-ERROR-MTCRError;',
+  'osfp-reset-ERROR-KeyError;',
+  'osfp-reset-FAIL-MEASUREMENT;'
+ ]},
+ {label:'IB Linkup / FOM',items:[
+  'ib_linkup-ib_linkup-ERROR-Exception;',
+  'ib_linkup-ib_linkup-ERROR-ValueError;',
+  'ib_linkup-ib_linkup-FAIL-MEASUREMENT;',
+  'ib_linkup-linkup_setup-ERROR-ShellException;',
+  'fom_test-alb_asic_osfp-ERROR-OSError;',
+  'fom_test-alb_asic_osfp-ERROR-TIMEOUT;'
+ ]},
+ {label:'Stress',items:[
+  'stress-bit_flip_check_1-FAIL-MEASUREMENT;',
+  'stress-collect_amber_1-FAIL-RepeatError;',
+  'stress-collect_amber_2-FAIL-RepeatError;',
+  'stress-collect_amber_3-FAIL-RepeatError;',
+  'stress-ib_link_stress_1-ERROR-Exception;',
+  'stress-ib_link_stress_1-FAIL-MEASUREMENT;',
+  'stress-ib_link_stress_2-ERROR-Exception;',
+  'stress-ib_link_stress_2-FAIL-MEASUREMENT;',
+  'stress-idle_linkup_temperatures_alb_asic-FAIL-MEASUREMENT;',
+  'stress-parse_amber_nic_1-FAIL-MEASUREMENT;',
+  'stress-parse_amber_switch-FAIL-MEASUREMENT;',
+  'stress-parse_amber_switch_1-FAIL-MEASUREMENT;',
+  'stress-parse_amber_switch_2-FAIL-MEASUREMENT;',
+  'stress-parse_amber_switch_3-FAIL-MEASUREMENT;',
+  'stress-run_stress_1-ERROR-ShellException;',
+  'stress-run_stress_2-ERROR-ShellException;',
+  'stress-run_stress_3-ERROR-ShellException;',
+  'stress-stress_setup_2-ERROR-ShellException;',
+  'stress-x86_pcie_check_and_clear-ERROR-ValueError;'
+ ]},
+ {label:'LED Test',items:[
+  'confirm_boards_pass-confirm_boards_pass-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__link1_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__link1_orange-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__link2_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__link2_orange-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__link3_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system1_blue-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system2_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system3_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system4_orange-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system5_green-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase__system6_orange-FAIL-MEASUREMENT;',
+  'led_test-auto_test_phase-ERROR-RuntimeError;',
+  'led_test-auto_test_phase-FAIL-MEASUREMENT;',
+  'manual_led_test-manual_led-ERROR-MTCRError;',
+  'manual_led_test-manual_led-FAIL-MEASUREMENT;',
+  'ref_setup-ref_setup_phase-FAIL-MEASUREMENT;',
+  'NOMINAL_VOLTAGE-INITIAL_REF_SETUP;',
+  'NOMINAL_VOLTAGE-INITIAL_REF_SETUP-FAIL_LEDS_TEST_RIGHT_FOUND;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_ETH_LINK_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_ETH_PHY_OFF;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_ETH_PHY_ORANGE;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_FAN_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LEDS_TEST_VERIFY_LED_DISTANCE;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK1_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK1_OFF;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK1_ORANGE;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK2_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK2_ORANGE;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK3_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK4_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK4_OFF;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK5_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_LINK6_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_PS_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_STATUS_GREEN;',
+  'NOMINAL_VOLTAGE-LEDS_TEST-FAIL_UID_OFF;'
+ ]},
+ {label:'ASIC / BIST / Clock / CPLD / GPIO',items:[
+  'clock_boards-verify_clock_boards_external_eeproms-FAIL-MEASUREMENT;',
+  'core_pll-core_pll_test-ERROR-MTCRError;',
+  'cpld_revision-cpld_update-FAIL-MEASUREMENT;',
+  'customization_fw_burn-pre_fw_burn-ERROR-ShellException;',
+  'eeprom_burn-swb_eeprom_vpd-ERROR-ShellException;',
+  'get_ult_data-asics_verify_fuses_data-ERROR-RequestException;',
+  'get_ult_data-update_fuse_data-ERROR-ShellException;',
+  'ic_gpio_group-asics_gpio_defaults-FAIL-MEASUREMENT;',
+  'ic_pcie_asics-pcie_ic_side_check_errors-FAIL-MEASUREMENT;',
+  'interconnection-interconnection_test-FAIL-MEASUREMENT;',
+  'interrupts-interrupts_phase-FAIL-MEASUREMENT;',
+  'ism_asics-ism-ERROR-AttributeError;',
+  'ism_asics-ism-FAIL-MEASUREMENT;',
+  'memory_bist_asics-mbist-ERROR-AttributeError;',
+  'memory_bist_asics-mbist-ERROR-MTCRError;',
+  'osc_test-osc-FAIL-MEASUREMENT;',
+  'ppm_group-ppm_test-ERROR-MTCRError;',
+  'serdes_pll_group-alb_serdes_pll-FAIL-MEASUREMENT;',
+  'system_gpio-system_gpio_cplds-ERROR-MTCRError;',
+  'system_gpio-system_gpio_cplds-FAIL-MEASUREMENT;',
+  'tpm_group-tpm_phase-ERROR-TIMEOUT;',
+  'verify_fw_burn-return_asic1_quaden_to_original_state-ERROR-ShellException;'
+ ]},
+ {label:'Other FT',items:[
+  'lane_select_button-jig_setup-ERROR-ShellException;',
+  'lane_select_button-lane_press-ERROR-MTCRError;',
+  'lane_select_button-lane_press-FAIL-MEASUREMENT;',
+  'lane_select_button-lane_setup-FAIL-MEASUREMENT;',
+  'reset_button-reset_test-FAIL-MEASUREMENT;',
+  'rtc-rtc_skew-ERROR-ValueError;',
+  'rtc-rtc_skew-FAIL-MEASUREMENT;',
+  'sbc_ping_eth0-eth0_ping_test-FAIL-MEASUREMENT;',
+  'sbc_storage_usb-passmark-FAIL-MEASUREMENT;',
+  'FAIL_MANAGER_TIMEOUT;',
+  'FAIL_PRE_INSERT_TEST_RESULTS_ON_ULT;',
+  'Missing BIN;',
+  'No data found'
+ ]}
+];
+var SUBBIN_BY_ERROR={
+ 'check_fru_eeprom_data-get_psu_data-FAIL-MEASUREMENT;':['swb_psu_1_pn-PSU1 PN','swb_psu_2_pn-PSU2 PN','swb_psu_3_pn-PSU3 PN','swb_psu_4_pn-PSU4 PN'],
+ 'check_fru_eeprom_data-get_psu_data-ERROR-TimeoutError;':["Timeout on detecting address 0x59 on bus <class 'nvmodules.bus.mst_i2c.MstI2C'>"],
+ 'clock_boards-verify_clock_boards_external_eeproms-FAIL-MEASUREMENT;':['swb_cpld_main_lpc_swb_clk_brd_tiles_4_7_epprom_original_kgi_unused_register_value-original_kgi_unused_register_value'],
+ 'confirm_boards_pass-confirm_boards_pass-FAIL-MEASUREMENT;':['LED_test_pass-Query to verify that connected SN passed LED test station'],
+ 'cpld_revision-cpld_update-FAIL-MEASUREMENT;':['mnb_cpld-CPLD FIELD mnb_cpld'],
+ 'customization_fw_burn-pre_fw_burn-ERROR-ShellException;':['Shell command terminated with error! return-code: None ; error-message: Exception occurred while process run: [Errno 12] Cannot allocate memory'],
+ 'eeprom_burn-swb_eeprom_vpd-ERROR-ShellException;':['Shell command terminated with error! return-code: 84 ;'],
+ 'enter_livefish_mode-reboot_and_boot_os-ERROR-OutOfBandException;':['Exceed timeout on command ControlKeys.ENTER without receiving expected-reply: GNU GRUB|select boot device'],
+ 'enter_livefish_mode-verify_lf_mode-FAIL-MEASUREMENT;':['swb_alb_i2c_mng.yu.infrastructure.boot.flash_present-crspace_reg_read:mng.yu.infrastructure.boot.flash_present'],
+ 'fans-fans_test-FAIL-MEASUREMENT;':[
+  'FAN_TACH_1_FRONT_100rpm-FAN_TACH_1_FRONT 100 Percent RPM','FAN_TACH_1_FRONT_50rpm-FAN_TACH_1_FRONT 50 Percent RPM','FAN_TACH_1_REAR_50rpm-FAN_TACH_1_REAR 50 Percent RPM',
+  'FAN_TACH_2_FRONT_100rpm-FAN_TACH_2_FRONT 100 Percent RPM','FAN_TACH_2_FRONT_50rpm-FAN_TACH_2_FRONT 50 Percent RPM',
+  'FAN_TACH_3_FRONT_100rpm-FAN_TACH_3_FRONT 100 Percent RPM',
+  'FAN_TACH_4_FRONT_100rpm-FAN_TACH_4_FRONT 100 Percent RPM','FAN_TACH_4_FRONT_50rpm-FAN_TACH_4_FRONT 50 Percent RPM','FAN_TACH_4_REAR_50rpm-FAN_TACH_4_REAR 50 Percent RPM',
+  'FAN_TACH_5_FRONT_100rpm-FAN_TACH_5_FRONT 100 Percent RPM','FAN_TACH_5_FRONT_50rpm-FAN_TACH_5_FRONT 50 Percent RPM','FAN_TACH_5_REAR_50rpm-FAN_TACH_5_REAR 50 Percent RPM'
+ ],
+ 'fom_test-alb_asic_osfp-ERROR-OSError;':['[Errno 12] Cannot allocate memory'],
+ 'fom_test-alb_asic_osfp-ERROR-TIMEOUT;':['Phase fom_test-alb_asic_osfp hit its timeout.'],
+ 'get_ult_data-update_fuse_data-ERROR-ShellException;':['Shell command terminated with error! return-code: 1 ;'],
+ 'ib_linkup-ib_linkup-ERROR-ValueError;':['Matrix raw actual (68) does not match expected (260)'],
+ 'ib_linkup-linkup_setup-ERROR-ShellException;':['Shell command terminated with error: 1'],
+ 'ic_gpio_group-asics_gpio_defaults-FAIL-MEASUREMENT;':[
+  'alb_asic_GPIOm0-alb_asic ic gpio defualt checking: GPIO#m0 GP_STRAP_FLASH_PRESENT',
+  'alb_asic_GPIOm52-alb_asic ic gpio defualt checking: GPIO#m52 SE_SR_CAPTURE_ASIC_CPLD_MAIN_PORTS',
+  'alb_asic_GPIOm5-alb_asic ic gpio defualt checking: GPIO#m5 S_HEALTH0_R',
+  'alb_asic_GPIOm6-alb_asic ic gpio defualt checking: GPIO#m6 S_HEALTH1_R'
+ ],
+ 'initial_setup_jig_control-jig_power_on-ERROR-AttributeError;':[
+  'Lift sensor lift A states check failed','Sensor AC insertion check failed','Sensor cassette check failed','Sensor uut placment check failed',
+  'AC sensor states check failed: expected mated (SENSOR_AC_I_INSERTED=1, SENSOR_AC_J_EXTRACTED=0), read SENSOR_AC_I_INSERTED=0, SENSOR_AC_J_EXTRACTED=0',
+  'AC sensor states check failed: expected mated (SENSOR_AC_I_INSERTED=1, SENSOR_AC_J_EXTRACTED=0), read SENSOR_AC_I_INSERTED=0, SENSOR_AC_J_EXTRACTED=1'
+ ],
+ 'initial_setup_jig_control-setup-ERROR-RuntimeError;':['JIG fan box identification failed after 3 attempts: FanBox 1, FanBox 2, FanBox 3 not detected. Verify every fan box is powered and its MTUSB cable is connected.'],
+ 'initial_setup-initialize_dhcp_conf-ERROR-ShellException;':['Shell command terminated with error! return-code: 1 ;'],
+ 'initial_setup-mft_revision-FAIL-MEASUREMENT;':['MFT_version-MFT Version'],
+ 'initial_setup-mst_restart-ERROR-ShellException;':["Shell command terminated with error! return-code: None ; error-message: Exception occurred while process run: [Errno 2] No such file or directory: 'mst'"],
+ 'interconnection-interconnection_test-FAIL-MEASUREMENT;':['gpio_43_write_cpld_swb_cpld_main_lpc_main_cpld_hw_rev_asic_temp_warn_read_expected_value_1-write to gpio and read from cpld'],
+ 'interrupts-interrupts_phase-FAIL-MEASUREMENT;':[
+  'fanb_thermal_sense_clear_interrupts-Clear interrupts for fanb_thermal_sense','fanb_thermal_sense_generate_interrupts-Generate interrupts for fanb_thermal_sense',
+  'swb_mps2891_10_generate_interrupts-Generate interrupts for swb_mps2891_10','swb_mps2891_11_generate_interrupts-Generate interrupts for swb_mps2891_11',
+  'swb_mps2891_4_generate_interrupts-Generate interrupts for swb_mps2891_4','swb_mps2891_6_generate_interrupts-Generate interrupts for swb_mps2891_6',
+  'swb_mps2891_8_generate_interrupts-Generate interrupts for swb_mps2891_8','swb_mps2891_9_generate_interrupts-Generate interrupts for swb_mps2891_9'
+ ],
+ 'ism_asics-ism-ERROR-AttributeError;':["'str' object has no attribute 'keys'"],
+ 'ism_asics-ism-FAIL-MEASUREMENT;':['ISM_ticks_m_mbin_in_range_flamingo_asic-Checking m measured ism ticks against fused ticks'],
+ 'lane_select_button-jig_setup-ERROR-ShellException;':['Shell command terminated with error! return-code: None ; error-message: Exception occurred while process run: [Errno 12] Cannot allocate memory'],
+ 'lane_select_button-lane_press-ERROR-MTCRError;':['Failed to open device: /dev/mst/192.168.10.20:23108,@dev@mst@dev-lpc-1'],
+ 'lane_select_button-lane_press-FAIL-MEASUREMENT;':['verify_lane_select-Verify lane select push'],
+ 'lane_select_button-lane_setup-FAIL-MEASUREMENT;':['verify_lane_select_clear-Verify lane select clear'],
+ 'led_test-auto_test_phase__link3_green-FAIL-MEASUREMENT;':["led_test_v1-Errors: LAN3 failed: Not Found 'x' matches /^green$/"],
+ 'led_test-auto_test_phase__system1_blue-FAIL-MEASUREMENT;':["led_test_v1-Errors: UID failed: Not Found 'x' matches /^blue$/"],
+ 'led_test-auto_test_phase__system2_green-FAIL-MEASUREMENT;':["led_test_v1-Errors: PS failed: green 'x' matches /^green$/"],
+ 'led_test-auto_test_phase__system3_green-FAIL-MEASUREMENT;':["led_test_v1-Errors: STATUS failed: Not Found 'x' matches /^green$/"],
+ 'led_test-auto_test_phase__system4_orange-FAIL-MEASUREMENT;':["led_test_v1-Errors: FAN failed: orange 'x' matches /^orange$/"],
+ 'led_test-auto_test_phase__system5_green-FAIL-MEASUREMENT;':["led_test_v1-Errors: ETH_LINK failed: Not Found 'x' matches /^green$/"],
+ 'led_test-auto_test_phase__system6_orange-FAIL-MEASUREMENT;':["led_test_v1-Errors: ETH_PHY failed: Not Found 'x' matches /^orange$/","led_test_v1-Errors: ETH_PHY failed: orange 'x' matches /^orange$/"],
+ 'led_test-auto_test_phase-FAIL-MEASUREMENT;':["led_test_v2-Errors: ETH_LINK failed: green 'x' matches /^green$/","led_test_v2-Errors: STATUS failed: green 'x' matches /^green$/, STATUS failed: orange 'x' matches /^orange$/"],
+ 'manual_led_test-manual_led-FAIL-MEASUREMENT;':[
+  "manual_led_test_v1-Errors: FAN1_GREEN failed: off 'x' matches /^green$/","manual_led_test_v1-Errors: FAN1_OFF failed: orange 'x' matches /^off$/",
+  "manual_led_test_v1-Errors: FAN4_GREEN failed: off 'x' matches /^green$/","manual_led_test_v1-Errors: FAN5_GREEN failed: orange 'x' matches /^green$/",
+  "manual_led_test_v1-Errors: FAN5_ORANGE failed: green 'x' matches /^orange$/","manual_led_test_v1-Errors: FAN5_ORANGE failed: off 'x' matches /^orange$/"
+ ],
+ 'memory_bist_asics-mbist-ERROR-AttributeError;':["'str' object has no attribute 'keys'"],
+ 'monitoring_under_stress_and_informative_thermal_data-informative_monitoring_for_thrmal_debug-FAIL-MEASUREMENT;':[
+  'alb_asic_main_main_theta_16-Calculate Main Theta','alb_asic_main_main_theta_1-Calculate Main Theta',
+  'alb_asic_tile_7_asic_min_temp_1-Check Asic min Temperature',
+  'fan_board_TMP102_temperature_1-Measures the FAN board ambient TMP102 temperature in Celsius units',
+  'main_delta_diff_iterations_16_2-main_delta_diff_iterations_16_2',
+  'swb_mps2891_63h_vdd_t_0_s0_rail_1_VOUT_1-Measuring RAIL:1 VOUT VDD Tile:0 (V)',
+  'swb_mps2891_63h_vdd_t_1_s0_rail_2_VOUT_1-Measuring RAIL:2 VOUT VDD Tile:1 (V)',
+  'swb_mps2891_66h_vdd_t_6_s0_rail_1_VOUT_1-Measuring RAIL:1 VOUT VDD Tile:6 (V)',
+  'swb_mps2891_68h_dvdd_t_2_s0_rail_1_VOUT_1-Measuring RAIL:1 VOUT DVDD Tile:2 (V)',
+  'swb_mps2891_68h_dvdd_t_3_s0_rail_2_VOUT_1-Measuring RAIL:2 VOUT DVDD Tile:3 (V)',
+  'tile_0_srds_t0_sensor_temperature_1-tile_0_srds_t0_sensor_temperature',
+  'tile_3_srds_t3_sensor_temperature_1-tile_3_srds_t3_sensor_temperature',
+  'tile_6_ts_t6_sensor_temperature_1-tile_6_ts_t6_sensor_temperature',
+  'tile_7_srds_t7_sensor_temperature_1-tile_7_srds_t7_sensor_temperature'
+ ],
+ 'monitoring_with_osfp_load_enable-monitoring_a-FAIL-MEASUREMENT;':['PS1_IOUT-Measures the psu: swb_psu1_murata_right iout value in Ampere units'],
+ 'monitoring_without_osfp_load_enable-monitoring_a-FAIL-MEASUREMENT;':[
+  'PS1_IOUT_without_load-Measures the psu: swb_psu1_murata_right iout value in Ampere units without load',
+  'PS3_IOUT_without_load-Measures the psu: swb_psu3_murata_left iout value in Ampere units without load'
+ ],
+ 'monitoring_without_osfp_load_enable-monitoring_b-ERROR-TimeoutError;':[
+  "Timeout on detecting address 0x49 on bus <class 'nvmodules.bus.mst_i2c.MstI2C'>",
+  "Timeout on detecting address 0x4a on bus <class 'nvmodules.bus.mst_i2c.MstI2C'>"
+ ],
+ 'monitoring_without_osfp_load_enable-monitoring_b-FAIL-MEASUREMENT;':[
+  'mnb_mps2855_rail1_VOUT-Measuring RAIL:1 VOUT 1(V)',
+  'swb_mps2891_62h_vdd_m_rail_1_VOUT-Measuring RAIL:1 VOUT VDD Main (V)',
+  'swb_mps2891_62h_vdd_m_TEMPERATURE-Measuring temperature in Celsius',
+  'swb_mps2891_63h_vdd_t_0_1_TEMPERATURE-Measuring temperature in Celsius',
+  'swb_mps2891_63h_vdd_t_0_rail_1_IOUT-Measuring RAIL:1 IOUT VDD Tile:0 (A)',
+  'swb_mps2891_65h_vdd_t_4_5_TEMPERATURE-Measuring temperature in Celsius',
+  'swb_mps2891_66h_vdd_t_6_7_TEMPERATURE-Measuring temperature in Celsius',
+  'swb_mps2891_67h_dvdd_t_0_rail_1_IOUT-Measuring RAIL:1 IOUT DVDD Tile:0 (A)',
+  'swb_mps2891_6Ch_hvdd_t_0_3_rail_1_IOUT-Measuring RAIL:1 IOUT HVDD Tiles:0-3 (A)',
+  'swb_mps2891_6Ch_hvdd_t_0_3_rail_1_VOUT-Measuring RAIL:1 VOUT HVDD Tiles:0-3 (V)',
+  'swb_mps2891_6Eh_vddscc_rail_1_IOUT-Measuring RAIL:1 IOUT VDDSCC (A)'
+ ],
+ 'osc_test-osc-FAIL-MEASUREMENT;':['ref_clock_stat__c0_max_freq-ref_clock_stat__c0_max_freq'],
+ 'power_on_before_stress-power_cycle_and_boot_os_before_stress-ERROR-Exception;':['Failed to ping 192.168.10.20 after -0.5 seconds'],
+ 'power_on_with_fw-power_cycle_and_boot_os_with_mem_test-ERROR-OutOfBandException;':['Exceed timeout on command ControlKeys.USER_COMMAND without receiving expected-reply: Checkpoint'],
+ 'power_on_with_fw-update_pcie_dev-ERROR-ValueError;':["PCIe issues not found: ['alb_asic: bdf=0000:02:00.0']"],
+ 'power_on-burn_os_if_needed_and_boot_os-ERROR-OutOfBandException;':[
+  'Exceed timeout on command ControlKeys.INCREMENT without receiving expected-reply: Disabled',
+  'Exceed timeout on command ControlKeys.UP without receiving expected-reply: Requesting system reboot'
+ ],
+ 'power_on-burn_os_if_needed_and_boot_os-ERROR-TimeoutError;':['Unit didnt start to boot!'],
+ 'power_on-config_static_ip-ERROR-Exception;':['Failed to ping 192.168.10.20 after -0.5 seconds'],
+ 'power_on-create_mst_devices-ERROR-TIMEOUT;':['Phase power_on-create_mst_devices hit its timeout.'],
+ 'power_on-ip_power_status-ERROR-Timeout;':['6 second timeout exceeded on UDP transport.'],
+ 'power_on-read_fuse_missmatch-FAIL-MEASUREMENT;':[
+  'alb_asic_mng.yu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:mng.yu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[1].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[1].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[2].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[2].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[3].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[3].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[4].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[4].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[5].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[5].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'alb_asic_tiles.tile[6].tyu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:tiles.tile[6].tyu.fuse_ctrl.redundency_missmatch_cause',
+  'flamingo_asic_mng.yu.fuse_ctrl.redundency_missmatch_cause-crspace_reg_read:mng.yu.fuse_ctrl.redundency_missmatch_cause'
+ ],
+ 'power_on-update_pcie_dev-ERROR-ValueError;':["PCIe issues not found: ['alb_asic: bdf=0000:02:00.0']","PCIe issues not found: ['flamingo_asic: bdf=0000:02:00.0']"],
+ 'ppm_group-ppm_test-ERROR-MTCRError;':['/dev/mst/192.168.10.20:23108,@dev@mst@mt53122_pciconf0 was not opened, call open API first'],
+ 'prog_power_regulators-prog_power_regulators_asics-ERROR-MTCRError;':['Failed to open device: /dev/mst/192.168.10.20:23108,@dev@mst@dev-lpc-1'],
+ 'prog_power_regulators-prog_power_regulators_asics-ERROR-TimeoutError;':["Timeout on detecting address 0x62 on bus <class 'nvmodules.bus.mst_i2c.MstI2C'>"],
+ 'ps_1_2_monitoring-ps_1_2_leg_status_verify-FAIL-MEASUREMENT;':['swb_cpld_main_lpc__20DE_ps3_ac_ok_-swb_cpld_main_lpc: _20DE, bit: ps3_ac_ok_','swb_cpld_main_lpc__20DE_ps4_ac_ok_-swb_cpld_main_lpc: _20DE, bit: ps4_ac_ok_'],
+ 'ps_1_2_monitoring-ps2_monitoring_b-FAIL-MEASUREMENT;':['fan_board_TMP102_temperature-Measures the FAN board ambient TMP102 temperature in Celsius units'],
+ 'ps_1_4_monitoring-ps4_monitoring_b-FAIL-MEASUREMENT;':[
+  'fan_board_TMP102_temperature-Measures the FAN board ambient TMP102 temperature in Celsius units',
+  'swb_mps2891_62h_vdd_m_rail_1_VOUT-Measuring RAIL:1 VOUT VDD Main (V)',
+  'swb_mps2891_6Eh_vddscc_rail_1_IOUT-Measuring RAIL:1 IOUT VDDSCC (A)'
+ ],
+ 'ps_3_4_monitoring-ps_3_4_leg_status_verify-FAIL-MEASUREMENT;':['swb_cpld_main_lpc__20DD_ps1_ac_ok_-swb_cpld_main_lpc: _20DD, bit: ps1_ac_ok_','swb_cpld_main_lpc__20DD_ps2_ac_ok_-swb_cpld_main_lpc: _20DD, bit: ps2_ac_ok_'],
+ 'ps_3_4_monitoring-ps3_monitoring_b-FAIL-MEASUREMENT;':['fan_board_TMP102_temperature-Measures the FAN board ambient TMP102 temperature in Celsius units'],
+ 'ref_setup-ref_setup_phase-FAIL-MEASUREMENT;':['num_detected_in_LEFT_GROUP-Measured the number of symbols detected in LEFT_GROUP'],
+ 'reset_button-reset_test-FAIL-MEASUREMENT;':['verify_reset_pushed-Verify Reset button pushed'],
+ 'rtc-rtc_skew-FAIL-MEASUREMENT;':['rtc_skew-Check RTC Skew'],
+ 'sbc_ping_eth0-eth0_ping_test-FAIL-MEASUREMENT;':['packet_loss-Packet Loss','ping_test-Ping Test'],
+ 'sbc_storage_usb-passmark-FAIL-MEASUREMENT;':['usb_passmark_pass-Verify usb device passed passmark'],
+ 'serdes_pll_group-alb_serdes_pll-FAIL-MEASUREMENT;':['serdes_pll_group8_lockdet_err_cnt_unlocked_sticky-serdes_pll_group8_lockdet_err_cnt_unlocked_sticky'],
+ 'stress-collect_amber_1-FAIL-RepeatError;':['Exceeded repeat limit'],
+ 'stress-collect_amber_2-FAIL-RepeatError;':['Exceeded repeat limit'],
+ 'stress-collect_amber_3-FAIL-RepeatError;':['Exceeded repeat limit'],
+ 'stress-idle_linkup_temperatures_alb_asic-FAIL-MEASUREMENT;':[
+  'tile_0_srds_t0_sensor_temperature-tile_0_srds_t0_sensor_temperature',
+  'tile_3_srds_t3_sensor_temperature-tile_3_srds_t3_sensor_temperature',
+  'tile_7_srds_t7_sensor_temperature-tile_7_srds_t7_sensor_temperature'
+ ],
+ 'stress-run_stress_1-ERROR-ShellException;':['Shell command terminated with error: 3'],
+ 'stress-run_stress_2-ERROR-ShellException;':['Shell command terminated with error: 3'],
+ 'stress-run_stress_3-ERROR-ShellException;':['Shell command terminated with error: 3'],
+ 'system_gpio-system_gpio_cplds-FAIL-MEASUREMENT;':[
+  'cpld_ports_2___reg_ft_lpwn_array1___bit_lpwn39-CPLD cpld_ports_2, Register ft_lpwn_array1, bit lpwn39',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps1_ac_ok_-CPLD swb_cpld_main_lpc, Register _20DD, bit ps1_ac_ok_',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps1_alert-CPLD swb_cpld_main_lpc, Register _20DD, bit ps1_alert',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps1_pwok_-CPLD swb_cpld_main_lpc, Register _20DD, bit ps1_pwok_',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps2_ac_ok_-CPLD swb_cpld_main_lpc, Register _20DD, bit ps2_ac_ok_',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps2_alert-CPLD swb_cpld_main_lpc, Register _20DD, bit ps2_alert',
+  'swb_cpld_main_lpc___reg__20DD___bit_ps2_pwok_-CPLD swb_cpld_main_lpc, Register _20DD, bit ps2_pwok_',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps3_ac_ok_-CPLD swb_cpld_main_lpc, Register _20DE, bit ps3_ac_ok_',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps3_pwok_-CPLD swb_cpld_main_lpc, Register _20DE, bit ps3_pwok_',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps4_ac_ok_-CPLD swb_cpld_main_lpc, Register _20DE, bit ps4_ac_ok_',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps4_alert-CPLD swb_cpld_main_lpc, Register _20DE, bit ps4_alert',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps4_present_-CPLD swb_cpld_main_lpc, Register _20DE, bit ps4_present_',
+  'swb_cpld_main_lpc___reg__20DE___bit_ps4_pwok_-CPLD swb_cpld_main_lpc, Register _20DE, bit ps4_pwok_',
+  'swb_cpld_main_lpc___reg__20DF___bit_clk_brd1_int_-CPLD swb_cpld_main_lpc, Register _20DF, bit clk_brd1_int_',
+  'swb_cpld_main_lpc___reg__20DF___bit_clk_brd1_lol-CPLD swb_cpld_main_lpc, Register _20DF, bit clk_brd1_lol',
+  'swb_cpld_main_lpc___reg__20E0___bit_clk_brd2_lol-CPLD swb_cpld_main_lpc, Register _20E0, bit clk_brd2_lol',
+  'swb_cpld_main_lpc___reg_Board_Int_Event_REG_1___bit_Board_Int_Event_REG_1-CPLD swb_cpld_main_lpc, Register Board_Int_Event_REG_1, bit Board_Int_Event_REG_1'
+ ],
+ 'test_teardown-jig_init-ERROR-Timeout;':['6 second timeout exceeded on UDP transport.'],
+ 'test_teardown-jig_power_off-ERROR-AttributeError;':[
+  'Lift sensor states check failed','Sensor states check failed: SENSOR_CASSETTE=1',
+  'Sensor AC extraction check failed: expected retracted (SENSOR_AC_I_INSERTED=0, SENSOR_AC_J_EXTRACTED=1), read SENSOR_AC_I_INSERTED=0, SENSOR_AC_J_EXTRACTED=0',
+  'Sensor AC extraction check failed: expected retracted (SENSOR_AC_I_INSERTED=0, SENSOR_AC_J_EXTRACTED=1), read SENSOR_AC_I_INSERTED=1, SENSOR_AC_J_EXTRACTED=0'
+ ],
+ 'test_teardown-jig_power_off-ERROR-MTCRError;':['Failed to open device: /dev/mst/mtusb-1'],
+ 'test_teardown-jig_power_off-ERROR-UserInputTimeout;':['Timeout waiting for user response, exceeded 14400 seconds'],
+ 'test_teardown-rescan_labels-FAIL-MEASUREMENT;':['rescan_status-The status of rescanning labels process at the end of the test'],
+ 'tpm_group-tpm_phase-ERROR-TIMEOUT;':['Phase tpm_group-tpm_phase hit its timeout.']
+};
+var SUBBIN_EXTRA_WORDS=['Measuring','HOTSWAP','TEMPERATURE','Measures','Percent','Calculate','Check','Verify','Register','Failed','Signal','State','reading','temperature','voltage','ambient','Celsius','units','Ampere','without','load','interrupts','passed','passmark','timeout','exceeded','Expected','actual','Link_Down','Raw_BER','Effective_BER','Effective_Errors','LPMode','ModPrs','FRONT','REAR'];
+window.__SUBBIN_BY_ERROR=SUBBIN_BY_ERROR;
+window.__SUBBIN_EXTRA_WORDS=SUBBIN_EXTRA_WORDS;
+function buildGbJtagOptGroup(){
+ var counts={};
+ GB_JTAG_ERRORS.forEach(function(e){var m=e.match(/^(\d+)\s*:/);if(m)counts[m[1]]=(counts[m[1]]||0)+1;});
+ var og=document.createElement('optgroup');og.label='R_JTAG / CVF';
+ GB_JTAG_ERRORS.forEach(function(e){
+  var o=document.createElement('option');o.value=e;
+  var m=e.match(/^(\d+)\s*:\s*([A-Za-z0-9]+)/);
+  o.textContent=m?(counts[m[1]]>1?'item '+m[1]+' ('+m[2]+')':'item '+m[1]):e;
+  og.appendChild(o);
  });
- var section=card.querySelector('.rcSection'),rc=card.querySelector('.rcCode');
- section.style.display=found?'block':'none';
- if(found&&assembleRow){
-  rc.value='RC48';rc.dataset.autoSelected='true';
-  var partText=getAssemblePartText(assembleRow);
-  if(partText)setRC48PartText(card,partText);
-  else if(rc.dataset.autoSelected==='true'){card.querySelector('.rcPart').value='';card.querySelector('.rcPartCustom').value='';card.querySelector('.rcPartFields').classList.remove('show');}
- }else if(found&&hasNTF){
-  rc.value='RC35';rc.dataset.autoSelected='true';
- }else if(rc.dataset.autoSelected==='true'){
-  rc.value='';rc.dataset.autoSelected='';
- }
- if(!found){
-  rc.value='';rc.dataset.autoSelected='';
-  card.querySelector('.rcPart').value='';
-  card.querySelector('.rcPartCustom').value='';
-  card.querySelector('.rcPartFields').classList.remove('show');
- }
+ return og;
 }
+function buildGbFtOptGroups(){
+ return GB_FT_GROUPS.map(function(g){
+  var og=document.createElement('optgroup');og.label=g.label;
+  g.items.forEach(function(e){var o=document.createElement('option');o.value=e;o.textContent=e;og.appendChild(o);});
+  return og;
+ });
+}
+function isGbModel(modelVal){return /^(?:GAUR|BISON)\s*[:：]/i.test(String(modelVal||'').trim());}
+function isJtagStation(st){return st==='JTAG'||st==='R_JTAG';}
+function isFtStation(st){return st==='FT'||st==='R_FT';}
 function collectPassedParts(card){
  var found=[];
  function add(v){v=String(v||'').trim().replace(/\s+/g,' ');if(v&&!found.some(function(x){return x.toLowerCase()===v.toLowerCase();}))found.push(v);}
@@ -595,9 +1008,8 @@ function addStep(card, presetValue){
  var ictCustom=document.createElement('input');ictCustom.className='ictCustom';ictCustom.placeholder='自填 Board 名稱';ictCustom.style.display='none';ictCustom.style.flex='1 1 150px';ictCustom.style.width='auto';
  var furtherDebug=document.createElement('button');furtherDebug.type='button';furtherDebug.className='resultToggle furtherDebug';furtherDebug.textContent='Further debug: OFF';furtherDebug.dataset.state='off';furtherDebug.style.display='none';
  var remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='刪除此步驟';
- remove.onclick=function(){row.parentNode.removeChild(row);renumberSteps(card);updateRCVisibility(card);};
+ remove.onclick=function(){row.parentNode.removeChild(row);renumberSteps(card);};
  action.onchange=function(){
-  updateRCVisibility(card);
   // Reset every conditional control when Status changes. Hidden values must not leak
   // into another Status or reappear as stale blank fields after switching back.
   custom.style.display='none';custom.value='';
@@ -641,7 +1053,7 @@ function addStep(card, presetValue){
   }
   if(item.result==='custom_text'){custom.style.display='block';custom.placeholder='補充內容…';}
   if(item.result==='ict_handoff'){ictTarget.style.display='block';row.classList.add('inlineFields');furtherDebug.style.display='inline-block';furtherDebug.textContent='Further debug: OFF';furtherDebug.dataset.state='off';furtherDebug.className='resultToggle furtherDebug';}
-  if(item.result===true){if(item.label==='ICT'){ictTarget.style.display='block';row.classList.add('ictMode');}else if(item.label==='Reburn JTAG'||item.label==='Retest DFT'){row.classList.add('simpleResultMode');statusDetail.style.display='block';}result.style.display='inline-block';result.textContent='Pass';result.dataset.state='pass';result.className='resultToggle pass';}
+  if(item.result===true){if(item.label==='ICT'){ictTarget.style.display='block';row.classList.add('ictMode');}else if(item.label==='Retest JTAG'||item.label==='Reburn JTAG'||item.label==='Retest DFT'){row.classList.add('simpleResultMode');statusDetail.style.display='block';}result.style.display='inline-block';result.textContent='Pass';result.dataset.state='pass';result.className='resultToggle pass';}
   if(item.result==='reassemble_part'){row.classList.add('partResultMode');reTarget.style.display='block';reassembleResult.style.display='inline-block';reassembleResult.dataset.state='pass';reassembleResult.textContent='Pass';reassembleResult.className='resultToggle reassembleResult pass';}
   if(item.result==='assemble_part'){row.classList.add('partResultMode');reTarget.style.display='block';assembleResult.style.display='inline-block';assembleResult.dataset.state='pass';assembleResult.textContent='Pass';assembleResult.className='resultToggle assembleResult pass';}
   if(item.result==='assemble_handoff'){row.classList.add('inlineFields');reTarget.style.display='block';partCustom.style.display='block';partCustom.placeholder='自填零件名稱（可留空）…';}
@@ -699,7 +1111,6 @@ function addStep(card, presetValue){
    reburnCheckbox.checked=boardParts.indexOf(reTarget.value)>=0;
   }else{reburnWrap.style.display='none';reburnCheckbox.checked=false;}
  };
- [reTarget,harnessVariant,cableInput,partCustom,partDetail].forEach(function(el){el.addEventListener('change',function(){updateRCVisibility(card);});el.addEventListener('input',function(){updateRCVisibility(card);});});
  result.onclick=function(){result.dataset.state=result.dataset.state==='pass'?'fail':'pass';result.textContent=result.dataset.state==='pass'?'Pass':'Fail';result.className='resultToggle '+(result.dataset.state==='pass'?'pass':'fail');};
  
  ictTarget.onchange=function(){var isCustom=ictTarget.value==='__custom__';ictCustom.style.display=isCustom?'block':'none';row.classList.toggle('ictCustomMode',isCustom);if(!isCustom)ictCustom.value='';};
@@ -716,38 +1127,178 @@ function renumberSteps(card){
  var rows=card.querySelectorAll('.stepRow');
  for(var i=0;i<rows.length;i++){rows[i].querySelector('.stepNo').textContent=(i+1)+'.';var up=rows[i].querySelector('.moveStep[title="上移一步"]'),down=rows[i].querySelector('.moveStep[title="下移一步"]');if(up)up.disabled=i===0;if(down)down.disabled=i===rows.length-1;}
 }
+function updateFieldVisibilityForStation(card){
+ var station=card.querySelector('.station').value;
+ var netWrap=card.querySelector('.netNameWrap');
+ var subWrap=card.querySelector('.subbinWrap');
+ if(!netWrap||!subWrap)return;
+ if(isJtagStation(station)){
+  netWrap.style.display='block';
+  subWrap.style.display='none';
+ }else if(isFtStation(station)){
+  netWrap.style.display='none';
+  subWrap.style.display='block';
+ }else{
+  netWrap.style.display='block';
+  subWrap.style.display='block';
+ }
+}
+function updateSubbinDatalistForError(errVal){
+ var dl=document.getElementById('subbinOptions');if(!dl)return;
+ var list=['自訂輸入','NA'];
+ var scoped=(errVal&&SUBBIN_BY_ERROR[errVal])?SUBBIN_BY_ERROR[errVal]:[];
+ var seen={};
+ function pushItem(v){if(!v||seen[v])return;seen[v]=1;list.push(v);}
+ list.forEach(function(x){seen[x]=1;});
+ scoped.forEach(pushItem);
+ pushItem('pdb1_hsc_1_read_hotswap_temperature-Measuring HOTSWAP TEMPERATURE');
+ if(!scoped.length){
+  Object.keys(SUBBIN_BY_ERROR).forEach(function(k){
+   SUBBIN_BY_ERROR[k].slice(0,2).forEach(pushItem);
+  });
+ }
+ dl.replaceChildren();
+ list.forEach(function(v){var o=document.createElement('option');o.value=v;dl.appendChild(o);});
+}
+function populateGbFtCategories(card){
+ var ftCat=card.querySelector('.ftCategorySelect');if(!ftCat)return;
+ ftCat.replaceChildren();
+ var o0=document.createElement('option');o0.value='';o0.textContent='① 請先選擇 R_FT 大類';ftCat.appendChild(o0);
+ GB_FT_GROUPS.forEach(function(g){
+  var o=document.createElement('option');o.value=g.label;o.textContent=g.label+' ('+g.items.length+')';ftCat.appendChild(o);
+ });
+ var oc=document.createElement('option');oc.value='__custom';oc.textContent='自訂輸入';ftCat.appendChild(oc);
+}
+function populateFtSubOptions(card, autoOpen){
+ var ftCat=card.querySelector('.ftCategorySelect');
+ var errorSelect=card.querySelector('.errorSelect');
+ var cat=ftCat?ftCat.value:'';
+ errorSelect.replaceChildren();
+ var ph=document.createElement('option');ph.value='';
+ var cust=document.createElement('option');cust.value='__custom';cust.textContent='自訂輸入';
+ if(cat==='__custom'){
+  ph.textContent='自訂輸入';
+  errorSelect.appendChild(ph);errorSelect.appendChild(cust);
+  errorSelect.value='__custom';
+  errorSelect.style.display='none';
+  errorSelect.disabled=false;
+  errorSelect.dispatchEvent(new Event('change'));
+  if(autoOpen&&!window.__backfilling){var ec=card.querySelector('.errorCustom');if(ec)ec.focus();}
+  return;
+ }
+ errorSelect.style.display='block';
+ if(!cat){
+  ph.textContent='② 請先選上方大類';
+  errorSelect.appendChild(ph);errorSelect.appendChild(cust);
+  errorSelect.value='';errorSelect.disabled=true;
+  errorSelect.dispatchEvent(new Event('change'));
+  return;
+ }
+ ph.textContent='② 請選擇「'+cat+'」細項';
+ errorSelect.appendChild(ph);
+ var grp=GB_FT_GROUPS.find(function(g){return g.label===cat;});
+ if(grp){
+  grp.items.forEach(function(item){var o=document.createElement('option');o.value=item;o.textContent=item;errorSelect.appendChild(o);});
+ }
+ errorSelect.appendChild(cust);
+ errorSelect.value='';errorSelect.disabled=false;
+ errorSelect.dispatchEvent(new Event('change'));
+ if(autoOpen&&!window.__backfilling){
+  errorSelect.classList.remove('ftReady');void errorSelect.offsetWidth;errorSelect.classList.add('ftReady');
+  try{errorSelect.focus();}catch(e){}
+  try{if(typeof errorSelect.showPicker==='function')errorSelect.showPicker();}catch(e){}
+ }
+}
+function updatePlatformForCard(card){
+ var modelSel=card.querySelector('.modelSelect');
+ var modelCustom=card.querySelector('.modelCustom');
+ var rawModel=modelSel.value==='__custom'?modelCustom.value.trim():modelSel.value;
+ var useGb=isGbModel(rawModel);
+ var prevPlatform=card.dataset.platform||'salamandra';
+ var nextPlatform=useGb?'gaur_bison':'salamandra';
+ card.dataset.platform=nextPlatform;
+ var stationSel=card.querySelector('.station');
+ var oldStation=stationSel.value;
+ if(prevPlatform!==nextPlatform||!stationSel.options.length){
+  stationSel.replaceChildren();
+  var opts=useGb?[['R_JTAG','R_JTAG'],['R_FT','R_FT'],['__custom','自訂輸入']]:[['JTAG','JTAG'],['FT','FT'],['LC245','LC245']];
+  opts.forEach(function(pair){var o=document.createElement('option');o.value=pair[0];o.textContent=pair[1];stationSel.appendChild(o);});
+  if(useGb){
+   stationSel.value=(oldStation==='FT'||oldStation==='R_FT')?'R_FT':'R_JTAG';
+  }else{
+   stationSel.value=(oldStation==='R_FT'||oldStation==='FT')?'FT':(oldStation==='LC245'?'LC245':'JTAG');
+  }
+  card.querySelector('.stationCustom').style.display=stationSel.value==='__custom'?'block':'none';
+ }
+ var help=card.querySelector('.errorHelp');
+ if(help){
+  help.textContent=useGb
+   ?'GAUR / BISON 錯誤碼庫：R_JTAG 顯示 item 編號；R_FT 先選大類再選細項。'
+   :'Salamandra 錯誤碼庫：JTAG 顯示 JTAG/CVF；FT 顯示 FT 測試項目；LC245 可自訂。';
+ }
+ updateErrorOptionsForStation(card);
+}
 function updateErrorOptionsForStation(card){
  var stationSel=card.querySelector('.station');
  var station=stationSel.value;
+ var useGb=card.dataset.platform==='gaur_bison';
+ var ftCat=card.querySelector('.ftCategorySelect');
  var errorSelect=card.querySelector('.errorSelect');
  var errorWrap=errorSelect.parentElement;
- if(!errorSelect._allErrorGroups){
-  errorSelect._allErrorGroups=Array.from(errorSelect.querySelectorAll('optgroup')).map(function(g){return g.cloneNode(true);});
+ if(!errorSelect._salaErrorGroups){
+  errorSelect._salaErrorGroups=Array.from(errorSelect.querySelectorAll('optgroup')).map(function(g){return g.cloneNode(true);});
  }
- var previous=errorSelect.selectedOptions[0];
- var previousGroup=previous && previous.parentElement && previous.parentElement.tagName==='OPTGROUP' ? previous.parentElement.label : '';
- var placeholder=errorSelect.querySelector('option[value=""]');
- var custom=errorSelect.querySelector('option[value="__custom"]');
+ updateFieldVisibilityForStation(card);
+ var prevVal=errorSelect.value;
  errorSelect.replaceChildren();
- if(placeholder)errorSelect.appendChild(placeholder.cloneNode(true));
- if(custom)errorSelect.appendChild(custom.cloneNode(true));
- if(station==='JTAG' || station==='FT'){
-  errorSelect._allErrorGroups.forEach(function(group){
-   var label=(group.label||'').toLowerCase();
-   if(station==='JTAG' ? label==='jtag / cvf' : label!=='jtag / cvf') errorSelect.appendChild(group.cloneNode(true));
-  });
-  errorWrap.style.display='block'; errorSelect.disabled=false;
- }else if(station==='LC245'){
-  errorWrap.style.display='block'; errorSelect.disabled=false;
+ var ph=document.createElement('option');ph.value='';ph.textContent='請選擇 Error Code';
+ var cust=document.createElement('option');cust.value='__custom';cust.textContent='自訂輸入';
+ errorSelect.appendChild(ph);errorSelect.appendChild(cust);
+
+ if(useGb){
+  if(station==='R_JTAG'){
+   if(ftCat){ftCat.style.display='none';ftCat.value='';}
+   errorSelect.style.display='block';
+   errorSelect.appendChild(buildGbJtagOptGroup());
+   errorWrap.style.display='block';errorSelect.disabled=false;
+  }else if(station==='R_FT'){
+   errorWrap.style.display='block';
+   if(ftCat){populateGbFtCategories(card);ftCat.style.display='block';ftCat.value='';}
+   card.querySelector('.errorCustom').value='';card.querySelector('.errorCustom').style.display='none';
+   card.querySelector('.errorDetail').textContent='';card.querySelector('.errorDetail').style.display='none';
+   populateFtSubOptions(card,false);
+   return;
+  }else{
+   if(ftCat){ftCat.style.display='none';ftCat.value='';}
+   errorSelect.style.display='block';
+   errorSelect.appendChild(buildGbJtagOptGroup());
+   buildGbFtOptGroups().forEach(function(g){errorSelect.appendChild(g);});
+   errorWrap.style.display='block';errorSelect.disabled=false;
+  }
  }else{
-  errorWrap.style.display='none'; errorSelect.disabled=true;
+  if(ftCat){ftCat.style.display='none';ftCat.value='';}
+  errorSelect.style.display='block';
+  if(station==='JTAG'||station==='FT'){
+   errorSelect._salaErrorGroups.forEach(function(group){
+    var label=(group.label||'').toLowerCase();
+    if(station==='JTAG'?label==='jtag / cvf':label!=='jtag / cvf')errorSelect.appendChild(group.cloneNode(true));
+   });
+   errorWrap.style.display='block';errorSelect.disabled=false;
+  }else if(station==='LC245'){
+   errorWrap.style.display='block';errorSelect.disabled=false;
+  }else{
+   errorWrap.style.display='none';errorSelect.disabled=true;
+  }
  }
- if((station==='JTAG' && previousGroup && previousGroup!=='JTAG / CVF') || (station==='FT' && previousGroup==='JTAG / CVF') || station==='LC245' || !station){
+
+ if(prevVal&&Array.from(errorSelect.options).some(function(o){return o.value===prevVal;})){
+  errorSelect.value=prevVal;
+ }else{
   errorSelect.value='';
-  card.querySelector('.errorCustom').value='';
-  card.querySelector('.errorCustom').style.display='none';
-  card.querySelector('.errorDetail').textContent='';
-  card.querySelector('.errorDetail').style.display='none';
+  card.querySelector('.errorCustom').value='';card.querySelector('.errorCustom').style.display='none';
+  card.querySelector('.errorLoadType').style.display='none';
+  card.querySelector('.errorAin').style.display='none';
+  card.querySelector('.errorDetail').textContent='';card.querySelector('.errorDetail').style.display='none';
  }
 }
 
@@ -764,6 +1315,8 @@ function addRecord(skipInitialStep){
  holder.innerHTML=templateHTML;
  var card=holder.firstElementChild || holder.children[0];
  card.querySelector('.remove').addEventListener('click',function(){records.removeChild(card);renumber();});
+ var modelSelect=card.querySelector('.modelSelect'),modelCustom=card.querySelector('.modelCustom');
+ var ftCatSelect=card.querySelector('.ftCategorySelect');
  var station=card.querySelector('.station'),custom=card.querySelector('.stationCustom');
  var errorSelect=card.querySelector('.errorSelect'),errorCustom=card.querySelector('.errorCustom'),errorAin=card.querySelector('.errorAin'),errorLoadType=card.querySelector('.errorLoadType');
  function updateErrorDetail(){
@@ -771,51 +1324,31 @@ function addRecord(skipInitialStep){
   errorAin.style.display=errorSelect.value==='__swb_leakage'?'block':'none';
   errorLoadType.style.display=errorSelect.value==='__monitoring_load'?'block':'none';
   var detail=card.querySelector('.errorDetail');
-  var opt=errorSelect.options[errorSelect.selectedIndex];
   var full='';
   if(errorSelect.value==='__swb_leakage') full='a2d_leakage_monitoring-monitor_swb_leak_AIN'+errorAin.value+'-FAIL-MEASUREMENT';
   else if(errorSelect.value==='__monitoring_load') full='monitoring_with_load-monitoring_'+errorLoadType.value+'_with_load-FAIL-MEASUREMENT;';
   else if(errorSelect.value && errorSelect.value!=='__custom') full=errorSelect.value;
   detail.textContent=full;
   detail.style.display=full?'block':'none';
+  if(full)updateSubbinDatalistForError(full);
  }
  errorSelect.addEventListener('change',updateErrorDetail);
  errorAin.addEventListener('change',updateErrorDetail);
  errorLoadType.addEventListener('change',updateErrorDetail);
- updateErrorDetail();
- errorCustom.style.display='none';
- var rcSelect=card.querySelector('.rcCode'),rcPartFields=card.querySelector('.rcPartFields'),rcPart=card.querySelector('.rcPart'),rcPartCustom=card.querySelector('.rcPartCustom');
- function updateRCPart(){
-  var show=rcSelect.value==='RC48';
-  rcPartFields.classList.toggle('show',show);
-  if(!show){rcPart.value='';rcPartCustom.value='';}
-  rcPartCustom.style.display=show?'block':'none';
- }
- rcSelect.addEventListener('change',updateRCPart);
- rcPart.addEventListener('change',function(){
-  rcPartCustom.style.display='block';
-  rcPartCustom.placeholder=rcPart.value==='Other'?'輸入 RC48 零件名稱':'補充型號／位置（可留空）';
+ if(ftCatSelect)ftCatSelect.addEventListener('change',function(){populateFtSubOptions(card,true);});
+ modelSelect.addEventListener('change',function(){
+  modelCustom.style.display=modelSelect.value==='__custom'?'block':'none';
+  updatePlatformForCard(card);
  });
- updateRCPart();
- station.addEventListener('change',function(){custom.style.display=station.value==='__custom'?'block':'none';updateErrorOptionsForStation(card);});
- updateErrorOptionsForStation(card);
+ modelCustom.addEventListener('input',function(){updatePlatformForCard(card);});
+ station.addEventListener('change',function(){
+  custom.style.display=station.value==='__custom'?'block':'none';
+  updateErrorOptionsForStation(card);
+ });
+ updatePlatformForCard(card);
+ updateErrorDetail();
  card.querySelector('.addStep').onclick=function(){addStep(card);};
- records.appendChild(card);if(!skipInitialStep)addStep(card);updateRCVisibility(card);renumber();return card;
-}
-
-function setRC48PartText(card,text){
- var partSel=card.querySelector('.rcPart'),custom=card.querySelector('.rcPartCustom');
- var value=(text||'').trim();
- var opts=Array.from(partSel.options).filter(function(o){return o.value&&o.value!=='Other';}).sort(function(a,b){return b.value.length-a.value.length;});
- var match=opts.find(function(o){return value===o.value || value.toLowerCase().indexOf((o.value+' ').toLowerCase())===0;});
- if(match){
-  partSel.value=match.value;
-  custom.value=value.slice(match.value.length).trim();
- }else{
-  partSel.value='Other';
-  custom.value=value;
- }
- partSel.dispatchEvent(new Event('change'));
+ records.appendChild(card);if(!skipInitialStep)addStep(card);renumber();return card;
 }
 
 function renumber(){
@@ -831,27 +1364,20 @@ function normalizeSubBin(value){
 function makeReport(){
  var cards=records.querySelectorAll('.record'),blocks=[];
  for(var i=0;i<cards.length;i++){
-  var c=cards[i],sn=c.querySelector('.sn').value.trim();
+  var c=cards[i];
+  var modelSel=c.querySelector('.modelSelect');
+  var modelVal=modelSel.value==='__custom'?c.querySelector('.modelCustom').value.trim():modelSel.value;
+  var showModelLine=!!(modelVal&&modelVal!=='SALAMANDRA');
+  var sn=c.querySelector('.sn').value.trim();
   var stationSel=c.querySelector('.station');
   var station=stationSel.value==='__custom'?c.querySelector('.stationCustom').value.trim():stationSel.value;
   var errorSel=c.querySelector('.errorSelect');
   var error=errorSel.value==='__custom'?c.querySelector('.errorCustom').value.trim():(errorSel.value==='__swb_leakage'?'a2d_leakage_monitoring-monitor_swb_leak_AIN'+c.querySelector('.errorAin').value+'-FAIL-MEASUREMENT':(errorSel.value==='__monitoring_load'?'monitoring_with_load-monitoring_'+c.querySelector('.errorLoadType').value+'_with_load-FAIL-MEASUREMENT;':errorSel.value.trim()));
-  var subbin=c.querySelector('.subbinText').value.trim();
-  if(!subbin || /^(?:N\s*\/?\s*A|NOT\s*AVAILABLE|NONE)$/i.test(subbin.replace(/\s+/g,''))) subbin='N/A';
-  var rcCode=c.querySelector('.rcCode').value;
-  var rcPart=c.querySelector('.rcPart').value;
-  var rcPartCustom=c.querySelector('.rcPartCustom').value.trim();
-  var rcPartName='';
-  if(rcPart==='Other') rcPartName=rcPartCustom;
-  else if(rcPart) {
-   var rcDetail=rcPartCustom;
-   if(rcDetail.toLowerCase().indexOf(rcPart.toLowerCase())===0) rcDetail=rcDetail.slice(rcPart.length).trim();
-   rcPartName=rcPart+(rcDetail?' '+rcDetail:'');
-  } else rcPartName=rcPartCustom;
-  var netName=c.querySelector('.netNameText').value.trim();
-  var stepRows=c.querySelectorAll('.stepRow'),steps=[],hasCheckOut=false;
-  for(var z=0;z<stepRows.length;z++){var zsel=stepRows[z].querySelector('.stepSelect');if(zsel&&zsel.value&&zsel.value!=='custom'){var zids=zsel.value.split('_'),zitem=statusGroups[Number(zids[0])]&&statusGroups[Number(zids[0])].items[Number(zids[1])];if(zitem&&zitem.label==='Check out')hasCheckOut=true;}}
-  if(!hasCheckOut){rcCode='';rcPartName='';}
+  var jtagMode=isJtagStation(station),ftMode=isFtStation(station);
+  var subbin=jtagMode?'':c.querySelector('.subbinText').value.trim();
+  if(!jtagMode && (!subbin || /^(?:N\s*\/?\s*A|NOT\s+AVAILABLE|NONE)$/i.test(subbin.replace(/\s+/g,'')))) subbin='N/A';
+  var netName=ftMode?'':c.querySelector('.netNameText').value.trim();
+  var stepRows=c.querySelectorAll('.stepRow'),steps=[];
   for(var j=0;j<stepRows.length;j++){
    var row=stepRows[j],sel=row.querySelector('.stepSelect'),step='',item=null;
    if(sel.value==='custom')step=row.querySelector('.stepCustom').value.trim();
@@ -859,7 +1385,7 @@ function makeReport(){
     var ids=sel.value.split('_');item=statusGroups[Number(ids[0])].items[Number(ids[1])];
     if(item.result==='custom_text'){var detail=row.querySelector('.stepCustom').value.trim();step=item.label+(detail?' - '+detail:'');}
     else if(item.result==='ict_handoff'){var ict=row.querySelector('.ictTarget').value==='__custom__'?row.querySelector('.ictCustom').value.trim():row.querySelector('.ictTarget').value;var debugOn=row.querySelector('.furtherDebug').dataset.state==='on';step='Need RE do '+ict+' ICT'+(debugOn?' or need further debug':'');}
-    else if(item.result===true)step=item.label+(item.label==='Reburn JTAG'||item.label==='Retest DFT'?(row.querySelector('.statusDetail').value.trim()?' '+row.querySelector('.statusDetail').value.trim():''):'')+(item.label==='ICT'&&(row.querySelector('.ictTarget').value==='__custom__'?row.querySelector('.ictCustom').value.trim():row.querySelector('.ictTarget').value)?' '+(row.querySelector('.ictTarget').value==='__custom__'?row.querySelector('.ictCustom').value.trim():row.querySelector('.ictTarget').value):'')+' '+(row.querySelector('.resultToggle').dataset.state==='pass'?'passed':'failed');
+    else if(item.result===true)step=item.label+(item.label==='Retest JTAG'||item.label==='Reburn JTAG'||item.label==='Retest DFT'?(row.querySelector('.statusDetail').value.trim()?' '+row.querySelector('.statusDetail').value.trim():''):'')+(item.label==='ICT'&&(row.querySelector('.ictTarget').value==='__custom__'?row.querySelector('.ictCustom').value.trim():row.querySelector('.ictTarget').value)?' '+(row.querySelector('.ictTarget').value==='__custom__'?row.querySelector('.ictCustom').value.trim():row.querySelector('.ictTarget').value):'')+' '+(row.querySelector('.resultToggle').dataset.state==='pass'?'passed':'failed');
     else if(item.result==='resistance_test'){
      var testName=row.querySelector('.resistanceName').value.trim();
      var testResult=row.querySelector('.resistanceToggle').value;
@@ -919,14 +1445,17 @@ function makeReport(){
    }
    if(step){step=normalizeRepairText(step);steps.push(step);}
   }
-  if(!sn&&!error&&!steps.length&&!subbin&&!netName&&!rcCode&&!rcPartName)continue;
+  if(!showModelLine&&!sn&&!error&&!steps.length&&!netName&&!(ftMode&&subbin&&subbin!=='N/A'))continue;
   var lines=[];
+  if(showModelLine)lines.push(modelVal);
   if(sn)lines.push('SN: '+sn);
   if(station)lines.push('Station: '+station);
   if(error)lines.push('Error Code: '+error);
-  lines.push('Status:\nSUB-BIN: '+subbin+(steps.length?'\n'+steps.map(function(x,i){return (i+1)+'. '+x;}).join('\n'):''));
-  if(netName)lines.push('NET NAME: '+netName);
-  if(rcCode)lines.push(rcCode+(rcCode==='RC48'&&rcPartName?' — '+rcPartName:''));
+  var statusBlock='Status:';
+  if(!jtagMode&&subbin)statusBlock+='\nSUB-BIN: '+subbin;
+  if(steps.length)statusBlock+='\n'+steps.map(function(x,idx){return (idx+1)+'. '+x;}).join('\n');
+  lines.push(statusBlock);
+  if(!ftMode&&netName)lines.push('NET NAME: '+netName);
   blocks.push(lines.join('\n'));
  }
  document.getElementById('output').value=blocks.join('\n\n');
@@ -978,23 +1507,32 @@ document.getElementById('dailyReport').onclick=function(){
    return !/^\s*(?:RC\s*:\s*)?RC(?:35|56|48)(?:\s*[—-].*)?\s*$/i.test(line);
   });
   // Keep only actual repair records. Date headings, notes, and other text are discarded.
-  if(!lines.some(function(line){return /^\s*SN\s*:/i.test(line);})) return;
+  if(!lines.some(function(line){return /^\s*SN\s*[:：]/i.test(line);})) return;
   // Remove an existing (n) heading wherever it appears at the start of the block.
   while(lines.length && /^\s*\(\d+\)\s*$/.test(lines[0])) lines.shift();
   if(!lines.length) return;
   lines[0]=lines[0].replace(/^\s*\(\d+\)\s*/, '');
+  var stLine=lines.find(function(line){return /^\s*Station\s*[:：]/i.test(line);})||'';
+  var blockIsJtag=/^\s*Station\s*[:：]\s*(?:R_)?JTAG\s*$/i.test(stLine);
   var statusIndex=lines.findIndex(function(line){return /^\s*Status\s*[:：]/i.test(line);});
   var subbinIndex=lines.findIndex(function(line){return /^\s*SUB\s*[-_ ]?\s*BIN\s*[:：]/i.test(line);});
   if(subbinIndex>=0){
    var existing=lines[subbinIndex].replace(/^\s*SUB\s*[-_ ]?\s*BIN\s*[:：]\s*/i,'');
    lines[subbinIndex]='SUB-BIN: '+normalizeSubBin(existing);
-  }else if(statusIndex>=0){
-   lines.splice(statusIndex+1,0,'SUB-BIN: N/A');
-  }else{
-   var firstStep=lines.findIndex(function(line){return /^\s*\d+\s*[.)]/.test(line);});
-   lines.splice(firstStep>=0?firstStep:lines.length,0,'Status:','SUB-BIN: N/A');
+  }else if(!blockIsJtag){
+   if(statusIndex>=0){lines.splice(statusIndex+1,0,'SUB-BIN: N/A');}
+   else{
+    var firstStep=lines.findIndex(function(line){return /^\s*\d+\s*[.)]/.test(line);});
+    lines.splice(firstStep>=0?firstStep:lines.length,0,'Status:','SUB-BIN: N/A');
+   }
   }
-  formatted.push('('+(formatted.length+1)+')\n'+lines.join('\n'));
+  var hasModelTop=/^\s*(?:GAUR|BISON)\s*[:：]/i.test(lines[0]);
+  if(hasModelTop){
+   lines[0]=lines[0].replace(/^\s*(GAUR|BISON)\s*[:：]\s*/i,function(_,p){return p.toUpperCase()+':';});
+   formatted.push('('+(formatted.length+1)+')'+lines.join('\n'));
+  }else{
+   formatted.push('('+(formatted.length+1)+')\n'+lines.join('\n'));
+  }
  });
  out.value=formatted.join('\n\n');
  document.getElementById('count').textContent=formatted.length+' 筆一日報告';
@@ -1002,6 +1540,7 @@ document.getElementById('dailyReport').onclick=function(){
 
 document.getElementById('clear').onclick=function(){
  try{localStorage.removeItem('salamandra-v88-draft');}catch(e){}
+ if(window.__idbDraftDel)window.__idbDraftDel();
  var out=document.getElementById('output');
  out.value='';
  document.getElementById('count').textContent='';
@@ -1016,51 +1555,79 @@ function parseOutputInner(){
  chunks.forEach(function(block){
   var c=addRecord(true);
   var lines=block.split(/\r?\n/), statusLines=[];
-  var inStatus=false,pendingRC=null;
-  c.querySelector('.subbinText').value='N/A';
+  var inStatus=false;
+  c.querySelector('.subbinText').value='';
   lines.forEach(function(line){
-   // Repair steps may appear after SUB-BIN or other metadata fields.
-   // Detect numbered steps independently of the Status header position.
+   var cleanLine=line.trim();
+   if(!cleanLine)return;
+   // Detect top model line: e.g. (10)GAUR:SA004350 or GAUR:SA004350 or BISON:SA007010
+   var modelLine=cleanLine.replace(/^\(\d+\)\s*/,'');
+   var mm=modelLine.match(/^(GAUR|BISON)\s*[:：]\s*(.+)$/i);
+   if(mm){
+    inStatus=false;
+    var normModel=mm[1].toUpperCase()+':'+mm[2].trim();
+    var msel=c.querySelector('.modelSelect');
+    var mOpt=Array.from(msel.options).find(function(o){return o.value.toUpperCase()===normModel.toUpperCase();});
+    if(mOpt){msel.value=mOpt.value;}
+    else{msel.value='__custom';c.querySelector('.modelCustom').style.display='block';c.querySelector('.modelCustom').value=normModel;}
+    msel.dispatchEvent(new Event('change'));
+    return;
+   }
    var stepMatch=line.match(/^\s*\d+\s*[.)]\s*(.*)$/);
    if(stepMatch && stepMatch[1].trim()){
     statusLines.push(stepMatch[1].trim());
     return;
    }
-   var m=line.match(/^\s*(SN|Station|Error Code|NET\s*NAME|SUB\s*[-_ ]?\s*BIN)[:：]\s*(.*)$/i);
+   var m=line.match(/^\s*(SN|Station|Error Code|NET\s*NAME|SUB\s*[-_ ]?\s*BIN)\s*[:：]\s*(.*)$/i);
    if(m){
     inStatus=false;
     var key=m[1].toUpperCase().replace(/\s+/g,' ').replace(/[_ ]/g,'').replace('SUB-BIN','SUBBIN'),val=m[2].trim();
-    if(key==='SUBBIN' && /^(?:N\s*\/?\s*A|NOT\s*AVAILABLE|NONE)$/i.test(val.replace(/\s+/g,''))) val='N/A';
+    if(key==='SUBBIN' && /^(?:N\s*\/?\s*A|NOT\s+AVAILABLE|NONE)$/i.test(val.replace(/\s+/g,''))) val='N/A';
     if(key==='SN') c.querySelector('.sn').value=val;
     else if(key==='STATION'){
-     var sel=c.querySelector('.station');
-     var stationMap={'R_JTAG':'JTAG','R_FT':'FT','B30M':'LC245','B30':'LC245'};
-     val=stationMap[val]||val;
-     if(Array.from(sel.options).some(function(o){return o.value===val;})) sel.value=val;
-     else sel.value='JTAG';
+     var sel=c.querySelector('.station'),useGb=c.dataset.platform==='gaur_bison';
+     var stationMap=useGb
+      ?{'JTAG':'R_JTAG','FT':'R_FT','R_JTAG':'R_JTAG','R_FT':'R_FT'}
+      :{'R_JTAG':'JTAG','R_FT':'FT','JTAG':'JTAG','FT':'FT','B30M':'LC245','B30':'LC245','LC245':'LC245'};
+     var mapped=stationMap[val.toUpperCase()]||val;
+     if(Array.from(sel.options).some(function(o){return o.value===mapped;})) sel.value=mapped;
+     else if(Array.from(sel.options).some(function(o){return o.value==='__custom';})){sel.value='__custom';c.querySelector('.stationCustom').style.display='block';c.querySelector('.stationCustom').value=val;}
+     else sel.value=sel.options[0].value;
      sel.dispatchEvent(new Event('change'));
     }else if(key==='ERRORCODE'){
-     var es=c.querySelector('.errorSelect');
-     var match=Array.from(es.options).find(function(o){return o.value===val;});
-     if(match) es.value=val;
-     else if(val==='monitoring_with_load-monitoring_vrs_with_load-FAIL-MEASUREMENT;' || val==='monitoring_with_load-monitoring_osfp_with_load-FAIL-MEASUREMENT;'){
-      es.value='__monitoring_load';c.querySelector('.errorLoadType').value=val.indexOf('_osfp_')>=0?'osfp':'vrs';
+     var es=c.querySelector('.errorSelect'),ftCat=c.querySelector('.ftCategorySelect');
+     var curStation=c.querySelector('.station').value,useGbErr=c.dataset.platform==='gaur_bison';
+     if(useGbErr&&curStation==='R_FT'&&ftCat){
+      var foundGrp=null,foundVal='';
+      GB_FT_GROUPS.forEach(function(g){
+       if(foundGrp)return;
+       var hit=g.items.find(function(x){return x===val||x.replace(/\s+/g,' ')===val.replace(/\s+/g,' ');});
+       if(hit){foundGrp=g.label;foundVal=hit;}
+      });
+      if(foundGrp){
+       ftCat.value=foundGrp;populateFtSubOptions(c,false);
+       es.value=foundVal;es.dispatchEvent(new Event('change'));
+      }else{
+       ftCat.value='__custom';populateFtSubOptions(c,false);
+       c.querySelector('.errorCustom').style.display='block';c.querySelector('.errorCustom').value=val;
+      }
+     }else{
+      var match=Array.from(es.options).find(function(o){return o.value===val || o.value.replace(/\s+/g,' ')===val.replace(/\s+/g,' ');});
+      if(match) es.value=match.value;
+      else if(!useGbErr&&(val==='monitoring_with_load-monitoring_vrs_with_load-FAIL-MEASUREMENT;' || val==='monitoring_with_load-monitoring_osfp_with_load-FAIL-MEASUREMENT;')){
+       es.value='__monitoring_load';c.querySelector('.errorLoadType').value=val.indexOf('_osfp_')>=0?'osfp':'vrs';
+      }else if(!useGbErr&&/^a2d_leakage_monitoring-monitor_swb_leak_AIN([0-3])-FAIL-MEASUREMENT;?$/i.test(val)){
+       es.value='__swb_leakage';c.querySelector('.errorAin').value=val.match(/AIN([0-3])/i)[1];
+      }else {es.value='__custom';c.querySelector('.errorCustom').style.display='block';c.querySelector('.errorCustom').value=val;}
+      es.dispatchEvent(new Event('change'));
      }
-     else {es.value='__custom';c.querySelector('.errorCustom').style.display='block';c.querySelector('.errorCustom').value=val;}
-     es.dispatchEvent(new Event('change'));
     }else if(key==='NETNAME') c.querySelector('.netNameText').value=val;
     else if(key==='SUBBIN') c.querySelector('.subbinText').value=normalizeSubBin(val);
-    else if(key==='RC'){
-     var rcVal=val.trim().match(/^(RC(?:35|56|48))(?:\s*[—-]\s*(.*))?$/);
-     if(rcVal){c.querySelector('.rcCode').value=rcVal[1];if(rcVal[1]==='RC48'&&rcVal[2])setRC48PartText(c,rcVal[2]);c.querySelector('.rcCode').dispatchEvent(new Event('change'));}
-    }
-   }else if(/^RC(?:35|56|48)(?:\s*[—-]\s*(.*))?$/.test(line.trim())){ 
-    var rcMatch=line.trim().match(/^(RC(?:35|56|48))(?:\s*[—-]\s*(.*))?$/);
-    pendingRC={code:rcMatch[1],part:rcMatch[2]||''};
+   }else if(/^RC(?:35|56|48)(?:\s*[—-]\s*(.*))?$/i.test(cleanLine)){
     inStatus=false;
    }
-   else if(/^Status[:：]\s*$/i.test(line.trim())) inStatus=true;
-   else if(inStatus && line.trim()) statusLines.push(line.replace(/^\s*\d+\.\s*/, '').trim());
+   else if(/^Status\s*[:：]\s*$/i.test(cleanLine)) inStatus=true;
+   else if(inStatus && cleanLine) statusLines.push(cleanLine.replace(/^\s*\d+[.)]\s*/, '').trim());
   });
   statusLines.forEach(function(st,idx){
    var row=idx===0?c.querySelector('.stepRow'):null;
@@ -1106,19 +1673,18 @@ function parseOutputInner(){
     var pCls=pLabel==='Replace'?'replaceResult':(pLabel==='Assemble'?'assembleResult':'reassembleResult');
     if(m[3]){var pBtn=row.querySelector('.'+pCls),pPass=m[3].toLowerCase()==='pass';pBtn.dataset.state=pPass?'pass':'still_failed';pBtn.textContent=pPass?'Pass':'Still Failed';pBtn.className='resultToggle '+pCls+' '+(pPass?'pass':'fail');}
     matched=true;
-   }else if((m=st.match(/^(Reburn JTAG|Retest DFT|ICT)\s+(?:still\s+)?(?:power on\s+)?(pass(?:ed)?|fail(?:ed)?)$/i))){choose(m[1]);var tog=row.querySelector('.resultToggle');var isPass=/^pass/i.test(m[2]);tog.dataset.state=isPass?'pass':'fail';tog.textContent=isPass?'Pass':'Fail';matched=true;
-   }else if((m=st.match(/^(Reburn JTAG|Retest DFT|ICT)\s+(.+?)\s+(pass(?:ed)?|fail(?:ed)?)$/i))){
-    var lab2=/^ict$/i.test(m[1])?'ICT':(/^retest/i.test(m[1])?'Retest DFT':'Reburn JTAG');choose(lab2);var det2=m[2].trim();
+   }else if((m=st.match(/^(Retest JTAG|Reburn JTAG|Retest DFT|ICT)\s+(?:still\s+)?(?:power on\s+)?(pass(?:ed)?|fail(?:ed)?)$/i))){var lab1=/^ict$/i.test(m[1])?'ICT':(/^retest\s+jtag$/i.test(m[1])?'Retest JTAG':(/^retest/i.test(m[1])?'Retest DFT':'Reburn JTAG'));choose(lab1);var tog=row.querySelector('.resultToggle');var isPass=/^pass/i.test(m[2]);tog.dataset.state=isPass?'pass':'fail';tog.textContent=isPass?'Pass':'Fail';tog.className='resultToggle '+(isPass?'pass':'fail');matched=true;
+   }else if((m=st.match(/^(Retest JTAG|Reburn JTAG|Retest DFT|ICT)\s*(.+?)\s+(pass(?:ed)?|fail(?:ed)?)$/i))){
+    var lab2=/^ict$/i.test(m[1])?'ICT':(/^retest\s+jtag$/i.test(m[1])?'Retest JTAG':(/^retest/i.test(m[1])?'Retest DFT':'Reburn JTAG'));choose(lab2);var det2=m[2].trim();
     if(lab2==='ICT'){var is2=row.querySelector('.ictTarget');var bo=Array.from(is2.options).find(function(o){return o.value&&o.value!=='__custom__'&&o.value.toLowerCase()===det2.toLowerCase();});if(bo){is2.value=bo.value;}else{is2.value='__custom__';is2.dispatchEvent(new Event('change',{bubbles:true}));row.querySelector('.ictCustom').value=det2;}}
     else row.querySelector('.statusDetail').value=det2;
     var tog2=row.querySelector('.resultToggle'),ps2=/^pass/i.test(m[3]);tog2.dataset.state=ps2?'pass':'fail';tog2.textContent=ps2?'Pass':'Fail';tog2.className='resultToggle '+(ps2?'pass':'fail');matched=true;
    }else if((m=st.match(/^Reassembly\s+(.+?)\s+(?:still\s+)?fail(?:ed)?$/i))){choose('Reassemble');setTarget(m[1].trim());matched=true;
-   }else if(/^(NTF|Need further debug|Check out)$/i.test(st)){choose(st);matched=true;
+   }else if(/^(NTF|Need further debug|Check\s*out)$/i.test(st)){var fixedLab=/^check\s*out$/i.test(st)?'Check out':(/^ntf$/i.test(st)?'NTF':'Need further debug');choose(fixedLab);matched=true;
    }else if((m=st.match(/^Need RE do\s+(.+?)\s+ICT(?:\s+or need further debug)?$/i))){choose('Need RE do ICT');var ictSel=row.querySelector('.ictTarget'),ictVal=m[1].trim();if(Array.from(ictSel.options).some(function(o){return o.value===ictVal;}))ictSel.value=ictVal;else{ictSel.value='__custom__';row.querySelector('.ictCustom').style.display='block';row.querySelector('.ictCustom').value=ictVal;}if(/or need further debug/i.test(st)){var fd=row.querySelector('.furtherDebug');fd.dataset.state='on';fd.textContent='Further debug: ON';}matched=true;
    }
    if(!matched){sel.value='custom';sel.dispatchEvent(new Event('change',{bubbles:true}));row.querySelector('.stepCustom').value=st;}
   });
-  if(pendingRC){var rcSel=c.querySelector('.rcCode');rcSel.value=pendingRC.code;rcSel.dispatchEvent(new Event('change'));if(pendingRC.code==='RC48'&&pendingRC.part)setRC48PartText(c,pendingRC.part);}
  });
  renumber();
  document.getElementById('count').textContent=chunks.length+' 筆已回填';
@@ -1129,11 +1695,14 @@ function parseOutputInner(){
 function validateRecords(){
  var issues=[];var cards=records.querySelectorAll('.record');
  cards.forEach(function(c,i){
+  var modelSel=c.querySelector('.modelSelect'),modelVal=modelSel.value==='__custom'?c.querySelector('.modelCustom').value.trim():modelSel.value;
   var sn=c.querySelector('.sn').value.trim(),station=c.querySelector('.station').value,errorSel=c.querySelector('.errorSelect'),error=errorSel.value==='__custom'?c.querySelector('.errorCustom').value.trim():errorSel.value;
   var rows=c.querySelectorAll('.stepRow');
-  var hasAny=!!(sn||c.querySelector('.stationCustom').value.trim()||station!=='JTAG'||error||c.querySelector('.netNameText').value.trim()||c.querySelector('.subbinText').value.trim()||Array.from(rows).some(function(r){return r.querySelector('.stepSelect').value;}));
+  var defaultStation=c.dataset.platform==='gaur_bison'?'R_JTAG':'JTAG';
+  var hasAny=!!((modelVal&&modelVal!=='SALAMANDRA')||sn||c.querySelector('.stationCustom').value.trim()||station!==defaultStation||error||c.querySelector('.netNameText').value.trim()||c.querySelector('.subbinText').value.trim()||Array.from(rows).some(function(r){return r.querySelector('.stepSelect').value;}));
   if(!hasAny)return;
   var n=i+1;
+  if(!modelVal)issues.push('資料 '+n+'：缺少型號');
   if(!sn)issues.push('資料 '+n+'：缺少 SN');
   if(!station)issues.push('資料 '+n+'：缺少 Station');
   if(!error)issues.push('資料 '+n+'：缺少 Error Code');
@@ -1155,24 +1724,71 @@ function validateRecords(){
  });
  return issues;
 }
-var draftTimer=null,restoringDraft=false;
+var DRAFT_KEY='salamandra-v88-draft';
+var draftTimer=null,restoringDraft=false,cachedIdbDraft='';
+(function initIdbDraft(){
+ if(!window.indexedDB)return;
+ function openDb(cb){
+  try{
+   var req=indexedDB.open('bp-report-draft-db',1);
+   req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('kv'))req.result.createObjectStore('kv');};
+   req.onsuccess=function(){cb(req.result);};
+  }catch(e){}
+ }
+ window.__idbDraftSet=function(val){openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,'draft');}catch(e){}});};
+ window.__idbDraftDel=function(){cachedIdbDraft='';openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete('draft');}catch(e){}});};
+ openDb(function(db){
+  try{
+   var tx=db.transaction('kv','readonly'),g=tx.objectStore('kv').get('draft');
+   g.onsuccess=function(){if(g.result){cachedIdbDraft=String(g.result);updateDraftButton();}};
+  }catch(e){}
+ });
+})();
+function getSavedDraft(){
+ var ls='';try{ls=localStorage.getItem(DRAFT_KEY)||'';}catch(e){}
+ return ls||cachedIdbDraft||'';
+}
 function saveDraftNow(){
  if(restoringDraft)return;
  var out=document.getElementById('output'),count=document.getElementById('count'),oldOut=out.value,oldCount=count.textContent;
- try{makeReport();var snapshot=out.value;if(snapshot.trim())localStorage.setItem('salamandra-v88-draft',snapshot);else localStorage.removeItem('salamandra-v88-draft');}
- catch(e){}finally{out.value=oldOut;count.textContent=oldCount;}
+ try{
+  makeReport();var snapshot=out.value;
+  if(snapshot.trim()){
+   try{localStorage.setItem(DRAFT_KEY,snapshot);}catch(e){}
+   cachedIdbDraft=snapshot;
+   if(window.__idbDraftSet)window.__idbDraftSet(snapshot);
+  }else{
+   try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
+   if(window.__idbDraftDel)window.__idbDraftDel();
+  }
+ }catch(e){}finally{out.value=oldOut;count.textContent=oldCount;}
  updateDraftButton();
 }
-function scheduleDraftSave(){if(restoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraftNow,450);}
-function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)b.style.display=localStorage.getItem('salamandra-v88-draft')?'inline-block':'none';}
+function scheduleDraftSave(){if(restoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraftNow,300);}
+function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)b.style.display=getSavedDraft()?'inline-block':'none';}
 (function setupDraft(){
  var actions=document.querySelector('.actions');
  var restore=document.createElement('button');restore.type='button';restore.id='restoreDraft';restore.className='secondary';restore.textContent='恢復自動暫存';restore.style.display='none';
- var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存於此裝置';
+ var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存（建議在系統瀏覽器開啟）';
  actions.appendChild(restore);actions.appendChild(note);
- restore.onclick=function(){var snapshot=localStorage.getItem('salamandra-v88-draft');if(!snapshot)return;if(!confirm('要恢復上次自動暫存的維修紀錄嗎？目前畫面中的資料會被取代。'))return;restoringDraft=true;var out=document.getElementById('output');out.value=snapshot;document.getElementById('parseOutput').click();out.value='';document.getElementById('count').textContent='已恢復暫存';restoringDraft=false;restore.style.display='none';};
- records.addEventListener('input',scheduleDraftSave);records.addEventListener('change',scheduleDraftSave);
+ restore.onclick=function(){
+  var snapshot=getSavedDraft();if(!snapshot)return;
+  if(!confirm('要恢復上次自動暫存的維修紀錄嗎？目前畫面中的資料會被取代。'))return;
+  restoringDraft=true;
+  var out=document.getElementById('output');out.value=snapshot;
+  document.getElementById('parseOutput').click();
+  out.value='';document.getElementById('count').textContent='已恢復暫存';
+  restoringDraft=false;restore.style.display='none';
+ };
+ records.addEventListener('input',scheduleDraftSave);
+ records.addEventListener('change',scheduleDraftSave);
  window.addEventListener('beforeunload',saveDraftNow);
+ window.addEventListener('pagehide',saveDraftNow);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveDraftNow();});
+ if(/MicroMessenger/i.test(navigator.userAgent||'')){
+  var wb=document.getElementById('wechatBanner');if(wb)wb.style.display='block';
+  var wbc=document.getElementById('wechatBannerClose');if(wbc)wbc.onclick=function(){wb.style.display='none';};
+ }
  updateDraftButton();
 })();
 
@@ -1181,10 +1797,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V133 · Created by Alex Sun</span>
+  <span>Salamandra / GAUR / BISON SN Report Generator · V134 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V134</strong><br>整合 SALAMANDRA／GAUR／BISON 至同一頁面：最上方新增型號選單，選擇 GAUR（7 款）或 BISON（6 款）時自動切換為 GAUR／BISON Error Code 庫（R_JTAG 精簡顯示 item＋數字；R_FT 採雙層聯動選單並自動展開細項），輸出與一日報告支援 <code>(n)GAUR:SA004350</code> 格式與完整回填；JTAG 只顯示 NET NAME，FT 只顯示 SUB-BIN；內建 110+ 筆固定 SUB-BIN 依所選 Error Code 精準收斂 OCR 結果；全面移除不再使用的 RC 代碼欄位與邏輯；同步加入微信／大陸 Android 手機相容優化（原生 <code>&lt;label&gt;</code> 觸發選檔、<code>IndexedDB</code>＋<code>visibilitychange</code>／<code>pagehide</code> 雙重暫存、微信提示）。<br>
      <strong>V133</strong><br>修正框選畫面在拍到黑色螢幕邊框／桌面時被誤判成深色螢幕而整張反黑（黑底白字）的問題：全圖預覽改依畫面中央 60% 判斷明暗，正常保持白底黑字；並於增強工具列新增「🔄 反白」手動切換鈕，可一鍵切換白底黑字／黑底白字。<br>
      <strong>V132</strong><br>針對翻拍螢幕的 LCD 像素網格與底線漏字再優化：自動偵測螢幕格紋並在原解析度先做「去網格平滑＋背景白化」，再高品質放大，大幅提升 T／I／L 與底線（_）辨識率；NET NAME 空白自動還原為底線，多組投票優先保留底線版本；自動清除舊版殘留於本機清單的中文字（如「王」），排除目前輸入框自我干擾，並新增清單項目單筆刪除按鈕（×）。<br>
      <strong>V131</strong><br>修復手機 OCR 容易閃退／重載（crash）問題：辨識前先釋放原始高畫素照片、ObjectURL 與預覽畫布；限定手機裁切像素上限並保留正確長寬比；修正多筆資料重複 ID 導致狀態列與選檔失效；Tesseract 與 PaddleOCR 互斥載入且手機端辨識後自動釋放 WASM／ONNX 記憶體，PaddleOCR 在手機改用單執行緒 WASM 穩定模式並自動關閉框選視窗。<br>優化 OCR 文字辨識準確度：改用純像素影像增強（修復 iOS Safari 不支援 ctx.filter 問題）、自動偵測深色螢幕白字反白、局部自適應二值化抗反光、裁切自動加留白邊距（quiet zone）、依長寬比自動切換單行／多行辨識、自動去除誤框的 NET NAME／SUB-BIN 前綴；框選框支援四角微調與拖移，結果彈窗新增裁切預覽圖與一鍵「重新框選」。<br>
@@ -1414,9 +2031,9 @@ addRecord();
  }
  loadJsQR();
  var shotIn=document.getElementById('qrShot');
- document.getElementById('qrShoot').onclick=function(){shotIn.click();};
+ document.getElementById('qrShoot').addEventListener('click',function(){shotIn.value='';});
  shotIn.onchange=function(){var f=shotIn.files&&shotIn.files[0];shotIn.value='';if(f)decodeFile(f);};
- document.getElementById('qrPhoto').onclick=function(){fileIn.click();};
+ document.getElementById('qrPhoto').addEventListener('click',function(){fileIn.value='';});
  fileIn.onchange=function(){var f=fileIn.files&&fileIn.files[0];fileIn.value='';if(f)decodeFile(f);};
  document.getElementById('qrClose').onclick=closeModal;
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modal.style.display==='flex')closeModal();});
@@ -1861,12 +2478,12 @@ addRecord();
   if(ocrBusy){say('目前正在執行 OCR 辨識，請稍候完成…',true);return;}
   var m=document.getElementById('ocrSrcModal');
   if(!m){
-   var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal button{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
-   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源</h3><div class="sub">畫面很糊時：建議先用手機內建相機拍好（點螢幕對焦、離螢幕約 20～30 公分、必要時用 2x 鏡頭），再從相簿導入，通常比網頁直接拍清楚。</div><button type="button" class="go" id="ocrSrcLib">🖼 從相簿選照片</button><button type="button" id="ocrSrcCam">📸 相機拍照</button><button type="button" id="ocrSrcCancel">取消</button></div>';
+   var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal button,#ocrSrcModal label.srcBtn{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb;text-align:center;cursor:pointer;box-sizing:border-box}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
+   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源</h3><div class="sub">建議先用手機內建相機拍好再從相簿導入（畫質最清楚）。Android／微信瀏覽器點「從相簿／系統選照片」可直接選拍照或相簿。</div><label for="ocrFileLib" class="srcBtn go" id="ocrSrcLib">🖼 從相簿／系統選照片</label><label for="ocrFile" class="srcBtn" id="ocrSrcCam">📸 直接開啟相機拍照</label><button type="button" id="ocrSrcCancel">取消</button></div>';
    document.body.appendChild(m);
    m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
-   document.getElementById('ocrSrcLib').onclick=function(){m.style.display='none';lib.value='';lib.click();};
-   document.getElementById('ocrSrcCam').onclick=function(){m.style.display='none';file.value='';file.click();};
+   document.getElementById('ocrSrcLib').addEventListener('click',function(){lib.value='';setTimeout(function(){m.style.display='none';},120);});
+   document.getElementById('ocrSrcCam').addEventListener('click',function(){file.value='';setTimeout(function(){m.style.display='none';},120);});
    document.getElementById('ocrSrcCancel').onclick=function(){m.style.display='none';};
   }
   m.style.display='flex';
@@ -2063,9 +2680,27 @@ addRecord();
   });
  }
  purgePollutedKnown();
+ function activeErrorForTarget(){
+  var card=target&&target.closest?target.closest('.record'):null;
+  if(!card)return '';
+  var es=card.querySelector('.errorSelect');if(!es)return '';
+  if(es.value==='__custom')return (card.querySelector('.errorCustom').value||'').trim();
+  return es.value||'';
+ }
+ function allBuiltinSubbins(){
+  var seen={},out=[],map=window.__SUBBIN_BY_ERROR||{};
+  Object.keys(map).forEach(function(k){
+   map[k].forEach(function(v){
+    v=String(v||'').trim().replace(/\s+/g,' ');
+    if(v&&isCleanAscii(v)&&!seen[v.toUpperCase()]){seen[v.toUpperCase()]=1;out.push(v);}
+   });
+  });
+  return out;
+ }
  function builtinSetFor(field){
   var dl=document.getElementById(field==='netNameText'?'netNameOptions':'subbinOptions'),set={};
   if(dl)Array.prototype.forEach.call(dl.options,function(o){var v=String(o.value||'').trim().replace(/\s+/g,' ');if(v&&!SKIP_KNOWN.test(v)&&isCleanAscii(v))set[v.toUpperCase()]=1;});
+  if(field==='subbinText')allBuiltinSubbins().forEach(function(v){set[v.toUpperCase()]=1;});
   return set;
  }
  function removeKnownItem(field,value){
@@ -2078,6 +2713,11 @@ addRecord();
  function knownFor(field){
   var dl=document.getElementById(field==='netNameText'?'netNameOptions':'subbinOptions'),seen={},out=[];
   function add(v){v=String(v||'').trim().replace(/\s+/g,' ');if(!v||SKIP_KNOWN.test(v)||!isCleanAscii(v)||seen[v.toUpperCase()])return;seen[v.toUpperCase()]=1;out.push(v);}
+  if(field==='subbinText'){
+   var curErr=activeErrorForTarget(),map=window.__SUBBIN_BY_ERROR||{};
+   if(curErr&&map[curErr])map[curErr].forEach(add);
+   allBuiltinSubbins().forEach(add);
+  }
   if(dl)Array.prototype.forEach.call(dl.options,function(o){add(o.value);});
   try{JSON.parse(localStorage.getItem('salamandra-known-'+field)||'[]').forEach(add);}catch(e){}
   document.querySelectorAll('.'+field).forEach(function(i){if(i!==target)add(i.value);});
@@ -2093,6 +2733,7 @@ addRecord();
  var genBtn=document.getElementById('generate');if(genBtn)genBtn.addEventListener('click',rememberKnown);
  function knownWords(){
   var set={},out=[];
+  (window.__SUBBIN_EXTRA_WORDS||[]).forEach(function(w){if(w&&w.length>=4&&!set[w]){set[w]=1;out.push(w);}});
   knownFor('subbinText').forEach(function(item){var re=/(?:^|[\s-])([A-Za-z]{4,})(?=[\s-]|$)/g,m;while((m=re.exec(item))){var w=m[1];if(!set[w]){set[w]=1;out.push(w);}}});
   out=out.filter(function(w){return !out.some(function(o){return o!==w&&o.length>w.length&&o.indexOf(w)>=0;});});
   return out.sort(function(a,b){return b.length-a.length;});
@@ -2111,9 +2752,21 @@ addRecord();
  }
  window.__repairSpaces=repairSpaces;
  function rankKnown(text,field){
-  var list=knownFor(field),t=String(text||'').replace(/\s+/g,'').trim();
+  var t=String(text||'').replace(/\s+/g,'').trim();
   if(!t)return [];
-  return list.map(function(k){var kk=k.replace(/\s+/g,'');return {text:k,ratio:wdist(t,kk)/Math.max(t.length,kk.length)};}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3);
+  var scopedSet={};
+  if(field==='subbinText'){
+   var curErr=activeErrorForTarget(),map=window.__SUBBIN_BY_ERROR||{};
+   if(curErr&&map[curErr])map[curErr].forEach(function(v){scopedSet[String(v).trim().toUpperCase()]=1;});
+  }
+  var list=knownFor(field);
+  return list.map(function(k){
+   var kk=k.replace(/\s+/g,'');
+   var rawRatio=wdist(t,kk)/Math.max(t.length,kk.length);
+   // Slightly prioritize SUB-BIN candidates belonging to the currently selected Error Code.
+   var scoped=!!scopedSet[k.toUpperCase()];
+   return {text:k,ratio:rawRatio,score:scoped?Math.max(0,rawRatio-0.06):rawRatio,scoped:scoped};
+  }).sort(function(a,b){return a.score-b.score||a.ratio-b.ratio;}).slice(0,3);
  }
  window.__ocrRank=rankKnown;
 
