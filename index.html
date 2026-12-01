@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V136</title>
+<title>Salamandra SN Report Generator V137</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -38,7 +38,7 @@ button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650
 .stepRow.inlineFields>.reburnJtagOption{grid-column:3/5;grid-row:4}
 .stepRow.inlineFields>.ictCustom{grid-column:3/5;grid-row:3;min-width:0;width:100%!important;flex:none!important}.stepRow.inlineFields>.furtherDebug{grid-column:3/5;grid-row:4;justify-self:start}
 @media(max-width:600px){.stepRow.inlineFields{grid-template-columns:22px 30px minmax(0,1fr) auto 24px;gap:3px}.stepRow.inlineFields>.moveControls{width:30px}.stepRow.inlineFields>select.stepSelect{font-size:12px;padding:8px 3px}.stepRow.inlineFields>.resultToggle{min-width:80px;padding:8px 5px;font-size:11px}.stepRow.inlineFields>.reTarget,.stepRow.inlineFields>.ictTarget,.stepRow.inlineFields>.harnessVariant,.stepRow.inlineFields>.cableCustom,.stepRow.inlineFields>.partCustom,.stepRow.inlineFields>.partDetail{font-size:13px;padding:9px 7px}}
-.stepRow input{flex:1 1 100%;min-width:0;width:100%;position:relative;z-index:1;pointer-events:auto}.stepRow select.reTarget{flex:1 1 100%;min-width:0;width:100%}.stepRow.resistanceMode{display:grid;grid-template-columns:22px 32px minmax(0,1fr) minmax(0,1fr) 60px 26px;gap:4px;align-items:center}.stepRow.resistanceMode .stepNo{grid-column:1;grid-row:1}.stepRow.resistanceMode .moveControls{grid-column:2;grid-row:1;flex-direction:column;width:32px}.stepRow.resistanceMode .stepSelect{grid-column:3;grid-row:1;min-width:0;width:100%;font-size:12px;padding:8px 3px}.stepRow.resistanceMode .resistanceName{grid-column:4;grid-row:1;min-width:0;width:100%!important;font-size:12px;padding:8px 3px;flex:none!important}.stepRow.resistanceMode .resistanceToggle{grid-column:5;grid-row:1;min-width:0;width:100%;font-size:12px;padding:8px 3px}.stepRow.resistanceMode .resistanceOhms{grid-column:3/6;grid-row:2;width:100%;font-size:13px;padding:8px 7px;min-height:38px}.stepRow.resistanceMode button:last-child{grid-column:6;grid-row:1;padding:7px 2px}.stepRow input.resistanceName{flex:1 1 120px!important;width:auto!important}
+.stepRow input,.stepRow textarea.stepCustom{flex:1 1 100%;min-width:0;width:100%;position:relative;z-index:1;pointer-events:auto}.stepRow select.reTarget{flex:1 1 100%;min-width:0;width:100%}.stepRow.resistanceMode{display:grid;grid-template-columns:22px 32px minmax(0,1fr) minmax(0,1fr) 60px 26px;gap:4px;align-items:center}.stepRow.resistanceMode .stepNo{grid-column:1;grid-row:1}.stepRow.resistanceMode .moveControls{grid-column:2;grid-row:1;flex-direction:column;width:32px}.stepRow.resistanceMode .stepSelect{grid-column:3;grid-row:1;min-width:0;width:100%;font-size:12px;padding:8px 3px}.stepRow.resistanceMode .resistanceName{grid-column:4;grid-row:1;min-width:0;width:100%!important;font-size:12px;padding:8px 3px;flex:none!important}.stepRow.resistanceMode .resistanceToggle{grid-column:5;grid-row:1;min-width:0;width:100%;font-size:12px;padding:8px 3px}.stepRow.resistanceMode .resistanceOhms{grid-column:3/6;grid-row:2;width:100%;font-size:13px;padding:8px 7px;min-height:38px}.stepRow.resistanceMode button:last-child{grid-column:6;grid-row:1;padding:7px 2px}.stepRow input.resistanceName{flex:1 1 120px!important;width:auto!important}
 @media(max-width:600px){.stepRow.resistanceMode{grid-template-columns:22px 30px minmax(0,1fr) minmax(0,1fr) 56px 24px;gap:3px}.stepRow.resistanceMode .moveControls{width:30px}.stepRow.resistanceMode .stepSelect,.stepRow.resistanceMode .resistanceName,.stepRow.resistanceMode .resistanceToggle{font-size:11px;padding:8px 2px}.stepRow.resistanceMode .resistanceOhms{grid-column:3/6}}
 .stepRow button{padding:9px;white-space:nowrap;flex:0 0 auto}.resultToggle{white-space:nowrap;flex:0 0 auto;min-width:88px;box-sizing:border-box;background:#dff4e5;color:#176b36;font-size:13px}.resultToggle.fail{background:#ffe3e3;color:#b42318}
 
@@ -82,7 +82,16 @@ button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650
 @media(max-width:600px){body{padding:10px}.grid>div{width:100%}.card{padding:13px}.stepRow{gap:6px}.stepRow select,.stepRow input{font-size:14px;padding:10px}.stepRow button{padding:8px 10px}}
 
 .snInputRow{display:flex;gap:8px;align-items:stretch}
-.ocrInputRow{display:flex;gap:7px;align-items:stretch}.ocrInputRow input{min-width:0;flex:1}.ocrBtn{flex:0 0 auto;background:#2563a6;color:#fff;padding:0 12px;white-space:nowrap;font-size:13px}.ocrNote{font-size:11px;color:#64748b;margin-top:4px}
+.ocrInputRow{display:flex;gap:7px;align-items:flex-start}.ocrInputRow input,.ocrInputRow textarea{min-width:0;flex:1}.ocrBtn{flex:0 0 auto;background:#2563a6;color:#fff;padding:0 12px;min-height:44px;white-space:nowrap;font-size:13px}.ocrNote{font-size:11px;color:#64748b;margin-top:4px}
+textarea.autoGrow{min-height:44px;height:44px;overflow:hidden;resize:none;line-height:1.45;word-break:break-word;overflow-wrap:anywhere;white-space:pre-wrap}
+.presetQuick{flex:0 0 42px;width:42px!important;min-height:44px;padding:0 4px!important;text-align:center;font-size:13px;font-weight:650;background:#e9eef5!important;color:#253348!important;border-color:#cbd1d8!important;cursor:pointer}
+:root.dark .presetQuick{background:#233146!important;color:#e2e8f0!important;border-color:#334155!important}
+#wechatFloatTip{display:none;position:fixed;top:10px;right:12px;z-index:9998;max-width:min(86vw,290px);background:rgba(15,23,42,.94);color:#f8fafc;border:1px solid rgba(96,165,250,.45);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.32);animation:wxTipPop .35s ease-out}
+#wechatFloatTip::before{content:"";position:absolute;top:-7px;right:14px;width:12px;height:12px;background:rgba(15,23,42,.94);border-left:1px solid rgba(96,165,250,.45);border-top:1px solid rgba(96,165,250,.45);transform:rotate(45deg)}
+#wechatFloatTip .wxTipRow{display:flex;align-items:flex-start;gap:8px}
+#wechatFloatTip .wxTipArrow{font-size:16px;line-height:1.2;color:#38bdf8;flex:0 0 auto;font-weight:700}
+#wechatFloatTip .wxTipClose{background:transparent;color:#94a3b8;padding:0 4px;font-size:16px;line-height:1.1;min-height:auto;flex:0 0 auto}
+@keyframes wxTipPop{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:translateY(0)}}
 .ocrStatus{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;background:#eef5ff;color:#23466e;font-size:13px;line-height:1.45;word-break:break-word} :root.dark .ocrStatus{background:#172b43;color:#c7ddff}
 .srFileInput{position:fixed!important;left:-9999px!important;top:0!important;width:1px!important;height:1px!important;opacity:0.01!important;pointer-events:none!important}
 .fileLabelBtn{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer;text-align:center;box-sizing:border-box}
@@ -226,7 +235,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <body>
 <div class="wrap">
 <div id="appearanceBar"><span class="appearanceLabel">外觀</span><button type="button" id="themeToggle" class="secondary">🌙 深色</button><span class="appearanceLabel">字體</span><button type="button" id="fontDown" class="secondary">A−</button><button type="button" id="fontUp" class="secondary">A＋</button><button type="button" id="fontReset" class="secondary">重設</button></div>
-<div id="wechatBanner" style="display:none;background:#fff7ed;border:1px solid #fb923c;color:#9a3412;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.5"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div><strong>⚠️ 偵測到微信內建瀏覽器</strong><br>微信內建瀏覽器可能會清除暫存或限制拍照／OCR。建議點右上角 <strong>⋯</strong> → <strong>「在瀏覽器打開」</strong>（Chrome／Edge／系統瀏覽器）以穩定保存暫存與使用 OCR。</div><button type="button" id="wechatBannerClose" style="background:transparent;color:#9a3412;padding:2px 6px;font-size:16px;min-height:auto">×</button></div></div><h1>Salamandra SN Report Generator</h1>
+<div id="wechatFloatTip" role="status"><div class="wxTipRow"><span class="wxTipArrow">↗</span><div>點右上角 <strong>「···」</strong> → <strong>「浮窗」</strong><br><span style="font-size:12px;color:#cbd5e1">切回聊天也不會遺失目前填寫畫面</span></div><button type="button" id="wechatFloatClose" class="wxTipClose" aria-label="關閉提示">×</button></div></div><h1>Salamandra SN Report Generator</h1>
 <p class="hint">Salamandra 維修紀錄：輸入 SN、Station、Error Code、Status 及 SUB-BIN，再產生可直接貼到聊天群的報告。</p>
 <div id="records"></div>
 <div class="actions">
@@ -421,7 +430,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 </select>
 <select class="errorLoadType" style="display:none;margin-top:7px"><option value="vrs">VRS</option><option value="osfp">OSFP</option></select>
 <select class="errorAin" style="display:none;margin-top:7px"><option value="0">AIN0</option><option value="1">AIN1</option><option value="2">AIN2</option><option value="3">AIN3</option></select>
-<textarea class="errorCustom" rows="2" placeholder="選取上方 Error Code 後可直接在此手動編輯，或直接輸入 Error Code" style="min-height:46px;resize:vertical;margin-top:7px;font-size:13px;line-height:1.4"></textarea>
+<textarea class="errorCustom autoGrow" rows="2" placeholder="選取上方 Error Code 後可直接在此手動編輯，或直接輸入 Error Code" style="min-height:46px;margin-top:7px;font-size:13px;line-height:1.45"></textarea>
 <div class="errorDetail" aria-live="polite" style="display:none"></div>
 </div>
 <div class="full">
@@ -431,8 +440,8 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <div class="statusSteps"></div>
 <button class="secondary addStep" type="button" style="margin-top:7px">＋ 新增 Status</button>
 </div>
-<div class="full netNameWrap"><label>NET NAME</label><div class="ocrInputRow"><input class="netNameText" list="netNameOptions" placeholder="選擇常用 NET NAME，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="netNameText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 NET NAME 的值；結果需人工確認。</div></div>
-<div class="full subbinWrap" style="display:none"><label>SUB-BIN</label><div class="ocrInputRow"><input class="subbinText" list="subbinOptions" placeholder="選擇常用 SUB-BIN，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="subbinText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 SUB-BIN 的值；結果需人工確認。</div></div>
+<div class="full netNameWrap"><label>NET NAME</label><div class="ocrInputRow"><textarea class="netNameText autoGrow" rows="1" placeholder="直接輸入、點 ▾ 選常用或按 OCR 拍螢幕點選（自動換行展開）"></textarea><select class="presetQuick netNameQuick" title="常用 NET NAME" aria-label="常用 NET NAME"><option value="">▾</option><option value="NA">NA</option></select><button type="button" class="ocrBtn" data-ocr-target="netNameText">📷 OCR</button></div><div class="ocrNote">選照片後自動辨識整張畫面，直接在照片上點選文字塊即可填入並自動換行展開修改。</div></div>
+<div class="full subbinWrap" style="display:none"><label>SUB-BIN</label><div class="ocrInputRow"><textarea class="subbinText autoGrow" rows="1" placeholder="直接輸入、點 ▾ 選常用或按 OCR 拍螢幕點選（自動換行展開）"></textarea><select class="presetQuick subbinQuick" title="常用 SUB-BIN" aria-label="常用 SUB-BIN"><option value="">▾</option><option value="NA">NA</option></select><button type="button" class="ocrBtn" data-ocr-target="subbinText">📷 OCR</button></div><div class="ocrNote">選照片後自動辨識整張畫面，直接在照片上點選文字塊即可填入並自動換行展開修改。</div></div>
 <div class="full ocrStatus" role="status" aria-live="polite"></div>
 <div class="full rcSection" style="display:none"><label>RC 清號代碼</label>
 <select class="rcCode">
@@ -567,7 +576,7 @@ function addStep(card, presetValue){
   action.appendChild(og);
  }
  var result=document.createElement('button');result.type='button';result.className='resultToggle pass';result.textContent='Pass';result.style.display='none';result.dataset.state='pass';
- var custom=document.createElement('input');custom.className='stepCustom';custom.placeholder='直接輸入 Status 內容，或從上方改選預設動作…';custom.style.display='block';
+ var custom=document.createElement('textarea');custom.className='stepCustom autoGrow';custom.rows=1;custom.placeholder='直接輸入 Status 內容，或從上方改選預設動作…';custom.style.display='block';
  var statusDetail=document.createElement('input');statusDetail.className='statusDetail';statusDetail.placeholder='補充資訊（可留空）…';statusDetail.style.display='none';
  var reTarget=document.createElement('select');reTarget.className='reTarget';reTarget.style.display='none';
  var reTargetFirst=document.createElement('option');reTargetFirst.value='';reTargetFirst.textContent='選擇零件';reTarget.appendChild(reTargetFirst);
@@ -773,6 +782,39 @@ function normalizeRepairText(value){
  if(text) text=text.charAt(0).toUpperCase()+text.slice(1);
  return text;
 }
+function autoGrowField(el){
+ if(!el||el.tagName!=='TEXTAREA')return;
+ el.style.height='auto';
+ var minH=el.classList.contains('errorCustom')?46:44;
+ el.style.height=Math.max(minH,el.scrollHeight+2)+'px';
+}
+window.autoGrowField=autoGrowField;
+function autoGrowCard(card){
+ if(!card)return;
+ card.querySelectorAll('textarea.autoGrow').forEach(autoGrowField);
+}
+function populateQuickSelect(sel,items){
+ if(!sel)return;
+ sel.replaceChildren();
+ var first=document.createElement('option');first.value='';first.textContent='▾';sel.appendChild(first);
+ items.forEach(function(v){
+  if(!v||v==='自訂輸入')return;
+  var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);
+ });
+ sel.value='';
+}
+function refreshPresetQuicks(card){
+ var targets=card?[card]:Array.from(document.querySelectorAll('.record'));
+ [['netNameOptions','salamandra-known-netNameText','.netNameQuick'],['subbinOptions','salamandra-known-subbinText','.subbinQuick']].forEach(function(cfg){
+  var dl=document.getElementById(cfg[0]),list=[],seen={};
+  function add(v){v=String(v||'').trim();if(!v||v==='自訂輸入'||seen[v.toUpperCase()])return;seen[v.toUpperCase()]=1;list.push(v);}
+  if(dl)Array.from(dl.options).forEach(function(o){add(o.value);});
+  try{JSON.parse(localStorage.getItem(cfg[1])||'[]').forEach(add);}catch(e){}
+  if(!seen['NA'])list.unshift('NA');
+  targets.forEach(function(c){populateQuickSelect(c.querySelector(cfg[2]),list);});
+ });
+}
+window.refreshPresetQuicks=refreshPresetQuicks;
 function addRecord(skipInitialStep){
  var holder=document.createElement('div');
  holder.innerHTML=templateHTML;
@@ -789,11 +831,25 @@ function addRecord(skipInitialStep){
   else if(errorSelect.value==='__monitoring_load') full='monitoring_with_load-monitoring_'+errorLoadType.value+'_with_load-FAIL-MEASUREMENT;';
   else if(errorSelect.value && errorSelect.value!=='__custom') full=errorSelect.value;
   if(full)errorCustom.value=full;
+  autoGrowField(errorCustom);
  }
  errorSelect.addEventListener('change',updateErrorDetail);
  errorAin.addEventListener('change',updateErrorDetail);
  errorLoadType.addEventListener('change',updateErrorDetail);
  updateErrorDetail();
+ var nnQuick=card.querySelector('.netNameQuick'),sbQuick=card.querySelector('.subbinQuick');
+ if(nnQuick)nnQuick.addEventListener('change',function(){
+  if(!nnQuick.value)return;
+  var t=card.querySelector('.netNameText');
+  t.value=nnQuick.value;autoGrowField(t);nnQuick.value='';
+  t.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ if(sbQuick)sbQuick.addEventListener('change',function(){
+  if(!sbQuick.value)return;
+  var t=card.querySelector('.subbinText');
+  t.value=sbQuick.value;autoGrowField(t);sbQuick.value='';
+  t.dispatchEvent(new Event('input',{bubbles:true}));
+ });
  var rcSelect=card.querySelector('.rcCode'),rcPartFields=card.querySelector('.rcPartFields'),rcPart=card.querySelector('.rcPart'),rcPartCustom=card.querySelector('.rcPartCustom');
  function updateRCPart(){
   var show=rcSelect.value==='RC48';
@@ -809,9 +865,18 @@ function addRecord(skipInitialStep){
  updateRCPart();
  station.addEventListener('change',function(){custom.style.display=station.value==='__custom'?'block':'none';updateErrorOptionsForStation(card);});
  updateErrorOptionsForStation(card);
+ refreshPresetQuicks(card);
  card.querySelector('.addStep').onclick=function(){addStep(card);};
- records.appendChild(card);if(!skipInitialStep)addStep(card);updateRCVisibility(card);renumber();return card;
+ records.appendChild(card);if(!skipInitialStep)addStep(card);updateRCVisibility(card);renumber();autoGrowCard(card);return card;
 }
+records.addEventListener('input',function(e){
+ if(e.target&&e.target.classList&&e.target.classList.contains('autoGrow'))autoGrowField(e.target);
+});
+records.addEventListener('keydown',function(e){
+ if(e.key==='Enter'&&e.target&&e.target.tagName==='TEXTAREA'&&e.target.classList.contains('autoGrow')&&!e.target.classList.contains('errorCustom')){
+  e.preventDefault();e.target.blur();
+ }
+});
 
 function setRC48PartText(card,text){
  var partSel=card.querySelector('.rcPart'),custom=card.querySelector('.rcPartCustom');
@@ -850,7 +915,7 @@ function makeReport(){
    error=errorSel.value==='__swb_leakage'?'a2d_leakage_monitoring-monitor_swb_leak_AIN'+c.querySelector('.errorAin').value+'-FAIL-MEASUREMENT':(errorSel.value==='__monitoring_load'?'monitoring_with_load-monitoring_'+c.querySelector('.errorLoadType').value+'_with_load-FAIL-MEASUREMENT;':errorSel.value.trim());
   }
   var jtagMode=(station==='JTAG'),ftMode=(station==='FT');
-  var subbin=jtagMode?'':c.querySelector('.subbinText').value.trim();
+  var subbin=jtagMode?'':(c.querySelector('.subbinText').value||'').replace(/\r?\n/g,' ').trim();
   if(!jtagMode && (!subbin || /^(?:N\s*\/?\s*A|NOT\s+AVAILABLE|NONE)$/i.test(subbin.replace(/\s+/g,'')))) subbin='N/A';
   var rcCode=c.querySelector('.rcCode').value;
   var rcPart=c.querySelector('.rcPart').value;
@@ -862,13 +927,13 @@ function makeReport(){
    if(rcDetail.toLowerCase().indexOf(rcPart.toLowerCase())===0) rcDetail=rcDetail.slice(rcPart.length).trim();
    rcPartName=rcPart+(rcDetail?' '+rcDetail:'');
   } else rcPartName=rcPartCustom;
-  var netName=ftMode?'':c.querySelector('.netNameText').value.trim();
+  var netName=ftMode?'':(c.querySelector('.netNameText').value||'').replace(/\r?\n/g,' ').trim();
   var stepRows=c.querySelectorAll('.stepRow'),steps=[],hasCheckOut=false;
   for(var z=0;z<stepRows.length;z++){var zsel=stepRows[z].querySelector('.stepSelect');if(zsel&&zsel.value&&zsel.value!=='custom'){var zids=zsel.value.split('_'),zitem=statusGroups[Number(zids[0])]&&statusGroups[Number(zids[0])].items[Number(zids[1])];if(zitem&&zitem.label==='Check out')hasCheckOut=true;}}
   if(!hasCheckOut){rcCode='';rcPartName='';}
   for(var j=0;j<stepRows.length;j++){
    var row=stepRows[j],sel=row.querySelector('.stepSelect'),step='',item=null;
-   if(sel.value==='custom')step=row.querySelector('.stepCustom').value.trim();
+   if(sel.value==='custom')step=(row.querySelector('.stepCustom').value||'').replace(/\r?\n/g,' ').trim();
    else if(sel.value){
     var ids=sel.value.split('_');item=statusGroups[Number(ids[0])].items[Number(ids[1])];
     if(item.result==='custom_text'){var detail=row.querySelector('.stepCustom').value.trim();step=item.label+(detail?' - '+detail:'');}
@@ -1138,6 +1203,7 @@ function parseOutputInner(){
    if(!matched){sel.value='custom';sel.dispatchEvent(new Event('change',{bubbles:true}));row.querySelector('.stepCustom').value=st;}
   });
   if(pendingRC){var rcSel=c.querySelector('.rcCode');rcSel.value=pendingRC.code;rcSel.dispatchEvent(new Event('change'));if(pendingRC.code==='RC48'&&pendingRC.part)setRC48PartText(c,pendingRC.part);}
+  autoGrowCard(c);
  });
  renumber();
  document.getElementById('count').textContent=chunks.length+' 筆已回填';
@@ -1220,7 +1286,7 @@ function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)
 (function setupDraft(){
  var actions=document.querySelector('.actions');
  var restore=document.createElement('button');restore.type='button';restore.id='restoreDraft';restore.className='secondary';restore.textContent='恢復自動暫存';restore.style.display='none';
- var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存（建議在系統瀏覽器開啟）';
+ var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存';
  actions.appendChild(restore);actions.appendChild(note);
  restore.onclick=function(){
   var snapshot=getSavedDraft();if(!snapshot)return;
@@ -1237,8 +1303,14 @@ function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)
  window.addEventListener('pagehide',saveDraftNow);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveDraftNow();});
  if(/MicroMessenger/i.test(navigator.userAgent||'')){
-  var wb=document.getElementById('wechatBanner');if(wb)wb.style.display='block';
-  var wbc=document.getElementById('wechatBannerClose');if(wbc)wbc.onclick=function(){wb.style.display='none';};
+  var wxClosed=false;try{wxClosed=sessionStorage.getItem('sala-wx-tip-closed')==='1';}catch(e){}
+  var wt=document.getElementById('wechatFloatTip');
+  if(wt&&!wxClosed){
+   wt.style.display='block';
+   var hideWx=function(){wt.style.display='none';try{sessionStorage.setItem('sala-wx-tip-closed','1');}catch(e){}};
+   var wtc=document.getElementById('wechatFloatClose');if(wtc)wtc.onclick=function(e){e.stopPropagation();hideWx();};
+   wt.onclick=hideWx;
+  }
  }
  updateDraftButton();
 })();
@@ -1248,10 +1320,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V136 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V137 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V137</strong><br>同步 GAUR / BISON V5 體驗升級：微信內建瀏覽器改為右上角 <code>↗</code> 輕量浮窗箭頭提示（移除長條橫幅）；OCR 取消手動框選，改為免框選全圖辨識（預設 PaddleOCR，保留一鍵切換 Tesseract 與失敗自動備援），如 iPhone 原況文字般直接在照片上點選字塊（支援 1×～3× 縮放與多段拼接）；NET NAME、SUB-BIN、Error Code 與自訂 Status 改為依文字長度自動換行長高的大框，並附 <code>▾</code> 常用快選；完整保留 Salamandra RC35／RC56／RC48 功能。<br>
      <strong>V136</strong><br>恢復為純 Salamandra 專用版並完整保留 RC 清號代碼（RC35／RC56／RC48）；Status 預設改為可直接編輯的「自訂輸入 …」；Error Code 選取後下方常駐開放直接手動編輯；JTAG 只顯示 NET NAME，FT 只顯示 SUB-BIN；加入微信／大陸 Android 相容優化（原生 <code>&lt;label&gt;</code> 觸發選檔、<code>IndexedDB</code>＋<code>visibilitychange</code>／<code>pagehide</code> 雙重暫存、微信瀏覽器提示）。<br>
      <strong>V133</strong><br>修正框選畫面在拍到黑色螢幕邊框／桌面時被誤判成深色螢幕而整張反黑（黑底白字）的問題：全圖預覽改依畫面中央 60% 判斷明暗，正常保持白底黑字；並於增強工具列新增「🔄 反白」手動切換鈕，可一鍵切換白底黑字／黑底白字。<br>
      <strong>V132</strong><br>針對翻拍螢幕的 LCD 像素網格與底線漏字再優化：自動偵測螢幕格紋並在原解析度先做「去網格平滑＋背景白化」，再高品質放大，大幅提升 T／I／L 與底線（_）辨識率；NET NAME 空白自動還原為底線，多組投票優先保留底線版本；自動清除舊版殘留於本機清單的中文字（如「王」），排除目前輸入框自我干擾，並新增清單項目單筆刪除按鈕（×）。<br>
@@ -1590,7 +1663,11 @@ addRecord();
   say('正在載入英文 OCR 模型（首次使用需要網路，請稍候）…',true);
   worker=await Tesseract.createWorker('eng',1,{
    logger:function(m){
-    if(m&&m.status==='recognizing text')say('Tesseract 辨識中… '+Math.round((m.progress||0)*100)+'%',true);
+    if(m&&m.status==='recognizing text'){
+     var msg='Tesseract 辨識中… '+Math.round((m.progress||0)*100)+'%';
+     say(msg,true);
+     var lt=document.getElementById('ocrLiveLoadingText');if(lt)lt.textContent=msg;
+    }
    }
   });
   return worker;
@@ -1794,143 +1871,208 @@ addRecord();
   return 'rgb('+med(rs)+','+med(gs)+','+med(bs)+')';
  }
 
- function updateInvertButton(){
-  var b=document.getElementById('ocrInvertToggle');if(!b)return;
-  b.className=lastPreviewInverted?'primary':'secondary';
-  b.textContent=lastPreviewInverted?'🔄 反白：開':'🔄 反白';
+ function updateInvertButton(){}
+ function rebuildPreviewEnhanced(){}
+
+ var liveModal=null,liveItems=[],liveSelected=[],liveZoom=1,liveEngine='paddle',liveEnhanced=false,liveFieldKey='netNameText',liveAbortId=0;
+ var ZOOM_STEPS=[1,1.6,2.3,3];
+
+ function makeLiveModal(){
+  if(liveModal)return liveModal;
+  var style=document.createElement('style');
+  style.textContent='#ocrLiveModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(10,14,22,.96);display:none;flex-direction:column;padding:8px 10px;box-sizing:border-box;color:#f1f5f9;font:14px system-ui}'
+   +'#ocrLiveModal .liveTop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex:0 0 auto}'
+   +'#ocrLiveModal .liveTitle{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
+   +'#ocrLiveModal .engineBadge{font-size:11px;font-weight:650;padding:2px 7px;border-radius:999px;background:#1e3a5f;color:#93c5fd;flex:0 0 auto}'
+   +'#ocrLiveModal .liveBar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;flex:0 0 auto}'
+   +'#ocrLiveModal .liveBar button{border:0;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:650;background:#334155;color:#f1f5f9;cursor:pointer;min-height:34px}'
+   +'#ocrLiveModal .liveBar button:disabled{opacity:.45;cursor:not-allowed}'
+   +'#ocrLiveModal .liveBar .zoomLbl{font-size:12px;color:#cbd5e1;min-width:34px;text-align:center}'
+   +'#ocrLiveModal .liveStage{position:relative;flex:1 1 auto;min-height:120px;overflow:auto;-webkit-overflow-scrolling:touch;background:#090d14;border:1px solid #263244;border-radius:10px;text-align:center}'
+   +'#ocrLiveModal .liveInner{position:relative;display:inline-block;width:100%;vertical-align:top;user-select:none;-webkit-user-select:none}'
+   +'#ocrLiveModal #ocrLiveImg{display:block;width:100%;height:auto;pointer-events:none}'
+   +'#ocrLiveModal #ocrHotspots{position:absolute;inset:0}'
+   +'#ocrLiveModal .ocrHotspot{position:absolute;box-sizing:border-box;padding:0;margin:0;border-radius:4px;border:1.5px solid rgba(56,189,248,.92);background:rgba(56,189,248,.16);cursor:pointer;min-height:14px;min-width:14px;transition:background .12s,border-color .12s,box-shadow .12s}'
+   +'#ocrLiveModal .ocrHotspot.rec{border-color:#fbbf24;background:rgba(251,191,36,.22);box-shadow:0 0 0 1px rgba(251,191,36,.35)}'
+   +'#ocrLiveModal .ocrHotspot.sel{border:2px solid #10b981;background:rgba(16,185,129,.34);box-shadow:0 0 0 2px rgba(16,185,129,.45);z-index:3}'
+   +'#ocrLiveModal .ocrHotspot .ord{position:absolute;top:-8px;left:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#10b981;color:#fff;font:700 10px/16px system-ui;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.5);pointer-events:none}'
+   +'#ocrLiveModal .liveLoading{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(9,13,20,.76);padding:16px;text-align:center;z-index:5}'
+   +'#ocrLiveModal .liveSpinner{width:30px;height:30px;border:3px solid rgba(148,163,184,.3);border-top-color:#38bdf8;border-radius:50%;animation:ocrSpin .8s linear infinite}'
+   +'@keyframes ocrSpin{to{transform:rotate(360deg)}}'
+   +'#ocrLiveModal .liveFoot{flex:0 0 auto;margin-top:8px;display:flex;flex-direction:column;gap:6px}'
+   +'#ocrLiveModal .liveInfo{font-size:12px;color:#93c5fd;line-height:1.35}'
+   +'#ocrLiveModal .liveMatch{display:none;text-align:left;border:1px solid #10b981;border-radius:9px;background:#0d2d24;color:#d1fae5;padding:8px 10px;font:12px ui-monospace,Menlo,monospace;cursor:pointer;overflow-wrap:anywhere}'
+   +'#ocrLiveModal .liveMatch small{display:block;font:11px system-ui;color:#6ee7b7;margin-bottom:2px}'
+   +'#ocrLiveModal #ocrLivePreview{width:100%;box-sizing:border-box;min-height:42px;max-height:120px;padding:9px 10px;border-radius:9px;border:1px solid #475569;background:#111827;color:#f8fafc;font:13px/1.4 ui-monospace,Menlo,monospace;resize:none;overflow-y:auto;word-break:break-word;overflow-wrap:anywhere}'
+   +'#ocrLiveModal .liveBtns{display:flex;gap:8px}'
+   +'#ocrLiveModal .liveBtns button{border:0;border-radius:9px;padding:11px 12px;font-size:14px;font-weight:650;cursor:pointer}'
+   +'#ocrLiveModal .liveBtns .sec{background:#334155;color:#e2e8f0;flex:0 0 auto}'
+   +'#ocrLiveModal .liveBtns .go{background:#1769d2;color:#fff;flex:1}';
+  document.head.appendChild(style);
+  liveModal=document.createElement('div');liveModal.id='ocrLiveModal';
+  liveModal.innerHTML='<div class="liveTop"><div class="liveTitle"><span id="ocrLiveTitle">點選照片中的文字</span><span class="engineBadge" id="ocrEngineBadge">PaddleOCR</span></div><button type="button" id="ocrLiveClose" style="border:0;border-radius:8px;padding:7px 12px;background:#334155;color:#fff;font-size:13px;font-weight:650">關閉</button></div>'
+   +'<div class="liveBar">'
+   +'<button type="button" id="ocrZoomOut">🔍−</button><span class="zoomLbl" id="ocrZoomLabel">1.0×</span><button type="button" id="ocrZoomIn">🔍＋</button>'
+   +'<button type="button" id="ocrSwitchEngine">切換 Tesseract</button>'
+   +'<button type="button" id="ocrToggleEnhance">🔄 增強／反白重掃</button>'
+   +'</div>'
+   +'<div class="liveStage" id="ocrLiveStage"><div class="liveInner" id="ocrLiveInner"><img id="ocrLiveImg" alt="辨識照片"><div id="ocrHotspots"></div></div><div class="liveLoading" id="ocrLiveLoading"><div class="liveSpinner"></div><div id="ocrLiveLoadingText" style="font-size:13px;color:#e2e8f0;max-width:280px;line-height:1.45">正在掃描整張照片…</div></div></div>'
+   +'<div class="liveFoot">'
+   +'<div class="liveInfo" id="ocrLiveInfo">直接點選照片上的文字框（可連點多段拼接），或點 🔍＋ 放大後點選。</div>'
+   +'<button type="button" class="liveMatch" id="ocrLiveMatch"></button>'
+   +'<textarea id="ocrLivePreview" rows="1" placeholder="點選上方照片中的文字框後，內容會顯示在此（可直接微調）…"></textarea>'
+   +'<div class="liveBtns"><button type="button" class="sec" id="ocrLiveClear">清除選取</button><button type="button" class="go" id="ocrLiveApply">✓ 填入欄位</button></div>'
+   +'</div>';
+  document.body.appendChild(liveModal);
+  document.getElementById('ocrLiveClose').onclick=function(){closeLiveModal();};
+  document.getElementById('ocrZoomIn').onclick=function(){setLiveZoom(liveZoom+1);};
+  document.getElementById('ocrZoomOut').onclick=function(){setLiveZoom(liveZoom-1);};
+  document.getElementById('ocrSwitchEngine').onclick=function(){
+   if(ocrBusy||!lastOcrFile)return;
+   scanFullPhoto(lastOcrFile,liveEngine==='paddle'?'tesseract':'paddle',false);
+  };
+  document.getElementById('ocrToggleEnhance').onclick=function(){
+   if(ocrBusy||!lastOcrFile)return;
+   scanFullPhoto(lastOcrFile,liveEngine,!liveEnhanced);
+  };
+  document.getElementById('ocrLiveClear').onclick=function(){
+   liveSelected=[];
+   syncLiveSelection();
+  };
+  document.getElementById('ocrLiveApply').onclick=function(){
+   var val=(document.getElementById('ocrLivePreview').value||'').replace(/\r?\n/g,' ').trim();
+   if(!val){say('請先點選照片中的文字框，或直接輸入文字。',true);return;}
+   fillTarget(val);
+   closeLiveModal();
+  };
+  var prevEl=document.getElementById('ocrLivePreview');
+  prevEl.addEventListener('input',function(){
+   prevEl.style.height='auto';
+   prevEl.style.height=Math.min(120,Math.max(42,prevEl.scrollHeight+2))+'px';
+   updateLiveMatchPill(prevEl.value);
+  });
+  return liveModal;
  }
- function rebuildPreviewEnhanced(){
-  if(!previewRaw)return;
-  if(!previewEnhanced)previewEnhanced=document.createElement('canvas');
-  previewEnhanced.width=previewRaw.width;previewEnhanced.height=previewRaw.height;
-  var ex=previewEnhanced.getContext('2d',{willReadFrequently:true});
-  ex.drawImage(previewRaw,0,0);
-  applyEnhanceToCanvas(previewEnhanced,enhanceMode,true);
-  updateInvertButton();
+ function fitLiveModal(){
+  if(!liveModal||liveModal.style.display==='none')return;
+  var v=window.visualViewport;
+  if(v){liveModal.style.left=v.offsetLeft+'px';liveModal.style.top=v.offsetTop+'px';liveModal.style.width=v.width+'px';liveModal.style.height=v.height+'px';}
+ }
+ if(window.visualViewport){window.visualViewport.addEventListener('resize',fitLiveModal);window.visualViewport.addEventListener('scroll',fitLiveModal);}
+
+ function setLiveZoom(stepIdx){
+  liveZoom=Math.max(0,Math.min(ZOOM_STEPS.length-1,stepIdx));
+  var scale=ZOOM_STEPS[liveZoom];
+  var inner=document.getElementById('ocrLiveInner');
+  var lbl=document.getElementById('ocrZoomLabel');
+  if(inner)inner.style.width=Math.round(scale*100)+'%';
+  if(lbl)lbl.textContent=scale.toFixed(1)+'×';
+ }
+ function setLiveLoading(on,msg){
+  var el=document.getElementById('ocrLiveLoading');
+  var txt=document.getElementById('ocrLiveLoadingText');
+  if(el)el.style.display=on?'flex':'none';
+  if(txt&&msg)txt.textContent=msg;
+  ['ocrSwitchEngine','ocrToggleEnhance','ocrLiveApply'].forEach(function(id){
+   var b=document.getElementById(id);if(b)b.disabled=!!on;
+  });
+ }
+ function closeLiveModal(){
+  liveAbortId++;
+  if(liveModal)liveModal.style.display='none';
+  document.body.style.overflow='';
+  var img=document.getElementById('ocrLiveImg');if(img)img.src='';
+  var hs=document.getElementById('ocrHotspots');if(hs)hs.replaceChildren();
+  liveItems=[];liveSelected=[];
+  releaseCropMemory();
+ }
+ function closeModal(shouldRelease){closeLiveModal();}
+
+ function updateLiveMatchPill(rawText){
+  var pill=document.getElementById('ocrLiveMatch');if(!pill)return;
+  var cleaned=cleanOcrText(rawText,liveFieldKey);
+  if(!cleaned){pill.style.display='none';return;}
+  var ranks=rankKnown(cleaned,liveFieldKey);
+  var top=ranks&&ranks[0];
+  if(top&&top.ratio<=0.45&&top.text.toUpperCase()!==cleaned.toUpperCase()){
+   pill.innerHTML='<small>⭐ 清單對應（相似度 '+Math.round((1-top.ratio)*100)+'%，點此直接套用）</small>'+top.text.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+   pill.onclick=function(){
+    var prev=document.getElementById('ocrLivePreview');
+    prev.value=top.text;
+    prev.dispatchEvent(new Event('input'));
+    fillTarget(top.text,'（已對照清單）');
+    closeLiveModal();
+   };
+   pill.style.display='block';
+  }else{
+   pill.style.display='none';
+  }
  }
 
- function makeModal(){
-  if(modal)return;
-  var style=document.createElement('style');
-  style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.92);display:none;flex-direction:column;padding:10px 12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}#ocrCropModal .ocrCropInfo{font-size:12px;color:#93c5fd;margin-bottom:5px;min-height:17px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222;user-select:none;-webkit-user-select:none}#ocrCropModal .ocrCropActions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}#ocrCropModal button{border:0;border-radius:8px;padding:11px 12px;font-size:13px;font-weight:650}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#3f4754;color:white;flex:0 0 auto}#ocrCropModal .altRun{background:#1f6f54;color:white;flex:1}';
-  document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';
-  modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div>'
-   +'<div style="font-size:12px;color:#d1d5db;margin-bottom:6px;line-height:1.4;overflow-wrap:anywhere">拖曳框選 NET NAME／SUB-BIN 的值；框好後可拖曳「框內移動」或拉「四角白點微調」。深色螢幕白字會自動反白增強。</div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button><button type="button" id="ocrInvertToggle" class="secondary">🔄 反白</button></div>'
-   +'<div class="ocrCropInfo" id="ocrCropInfo">請在圖片上拖曳框選文字範圍</div>'
-   +'<div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div>'
-   +'<div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設</button><button type="button" class="primary" id="ocrCropRun">'+(isMobile?'Tesseract 辨識（手機推薦）':'Tesseract 本機 OCR')+'</button><button type="button" class="altRun" id="ocrPaddleRun">PaddleOCR 本機</button></div>'
-   +'<div style="font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.4">兩種引擎都在本機瀏覽器辨識，不上傳照片。手機建議優先用 Tesseract（較省記憶體）；PaddleOCR 首次需下載約 31 MB 模型。</div>';
-  document.body.appendChild(modal);
-  canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
-  document.getElementById('ocrCropClose').onclick=function(){closeModal(true);};
-  document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
-  document.getElementById('ocrCropRun').onclick=runOCR;
-  document.getElementById('ocrPaddleRun').onclick=runPaddleOCR;
-  document.getElementById('ocrEnhanceModes').addEventListener('click',function(e){
-   var inv=e.target.closest('#ocrInvertToggle');
-   if(inv){
-    invertOverride=lastPreviewInverted?'off':'on';
-    rebuildPreviewEnhanced();drawPreview();
-    return;
+ function syncLiveSelection(){
+  var hs=document.getElementById('ocrHotspots');
+  if(hs){
+   var btns=hs.querySelectorAll('.ocrHotspot');
+   for(var i=0;i<btns.length;i++){
+    var pos=liveSelected.indexOf(i);
+    btns[i].classList.toggle('sel',pos>=0);
+    var badge=btns[i].querySelector('.ord');
+    if(pos>=0){
+     if(!badge){badge=document.createElement('span');badge.className='ord';btns[i].appendChild(badge);}
+     badge.textContent=String(pos+1);
+    }else if(badge){
+     badge.remove();
+    }
    }
-   var b=e.target.closest('button[data-mode]');if(!b)return;
-   enhanceMode=b.dataset.mode;
-   Array.prototype.forEach.call(this.querySelectorAll('button[data-mode]'),function(x){x.className=x===b?'primary':'secondary';});
-   rebuildPreviewEnhanced();drawPreview();
-  });
-  function hitTest(p){
-   if(!rect||rect.w<10||rect.h<10)return 'new';
-   var hr=Math.max(18,canvas.width*0.045);
-   var corners=[
-    {k:'nw',x:rect.x,y:rect.y},{k:'ne',x:rect.x+rect.w,y:rect.y},
-    {k:'sw',x:rect.x,y:rect.y+rect.h},{k:'se',x:rect.x+rect.w,y:rect.y+rect.h}
-   ];
-   for(var i=0;i<corners.length;i++){
-    if(Math.hypot(p.x-corners[i].x,p.y-corners[i].y)<=hr)return corners[i].k;
-   }
-   if(p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h)return 'move';
-   return 'new';
   }
-  canvas.addEventListener('pointerdown',function(e){
-   e.preventDefault();
-   var p=point(e);
-   dragMode=hitTest(p);startPt=p;
-   origRect=rect?{x:rect.x,y:rect.y,w:rect.w,h:rect.h}:null;
-   if(dragMode==='new')rect={x:p.x,y:p.y,w:0,h:0};
-   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
-   drawPreview();
-  });
-  canvas.addEventListener('pointermove',function(e){
-   if(!dragMode)return;
-   e.preventDefault();
-   var p=point(e);
-   if(dragMode==='new'){
-    rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};
-   }else if(dragMode==='move'&&origRect){
-    var nx=Math.max(0,Math.min(canvas.width-origRect.w,origRect.x+(p.x-startPt.x)));
-    var ny=Math.max(0,Math.min(canvas.height-origRect.h,origRect.y+(p.y-startPt.y)));
-    rect={x:nx,y:ny,w:origRect.w,h:origRect.h};
-   }else if(origRect){
-    var x1=origRect.x,y1=origRect.y,x2=origRect.x+origRect.w,y2=origRect.y+origRect.h;
-    if(dragMode==='nw'||dragMode==='sw')x1=p.x;
-    if(dragMode==='ne'||dragMode==='se')x2=p.x;
-    if(dragMode==='nw'||dragMode==='ne')y1=p.y;
-    if(dragMode==='sw'||dragMode==='se')y2=p.y;
-    rect={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};
-   }
-   drawPreview();
-  });
-  ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragMode=null;origRect=null;});});
+  var joinedRaw=liveSelected.map(function(idx){return liveItems[idx]?liveItems[idx].raw:'';}).filter(Boolean).join(liveFieldKey==='netNameText'?'_':' ');
+  var cleaned=joinedRaw?cleanOcrText(joinedRaw,liveFieldKey):'';
+  var prev=document.getElementById('ocrLivePreview');
+  if(prev){
+   prev.value=cleaned;
+   prev.style.height='auto';
+   prev.style.height=Math.min(120,Math.max(42,prev.scrollHeight+2))+'px';
+  }
+  updateLiveMatchPill(cleaned);
  }
- function point(e){
-  var b=canvas.getBoundingClientRect();
-  return {
-   x:Math.max(0,Math.min(canvas.width,(e.clientX-b.left)*canvas.width/Math.max(1,b.width))),
-   y:Math.max(0,Math.min(canvas.height,(e.clientY-b.top)*canvas.height/Math.max(1,b.height)))
-  };
- }
- function drawPreview(){
-  if(!canvas||!previewEnhanced)return;
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.drawImage(previewEnhanced,0,0,canvas.width,canvas.height);
-  var infoEl=document.getElementById('ocrCropInfo');
-  if(rect&&rect.w>2&&rect.h>2){
-   ctx.fillStyle='rgba(0,0,0,.52)';
-   ctx.fillRect(0,0,canvas.width,canvas.height);
-   ctx.drawImage(previewEnhanced,rect.x,rect.y,rect.w,rect.h,rect.x,rect.y,rect.w,rect.h);
-   ctx.strokeStyle='#20e0a0';
-   ctx.lineWidth=Math.max(2,canvas.width/360);
-   ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);
-   // Draw 4 draggable corner handles
-   var hs=Math.max(6,canvas.width/90);
-   ctx.fillStyle='#ffffff';ctx.strokeStyle='#0f766e';ctx.lineWidth=Math.max(1.5,canvas.width/450);
-   [[rect.x,rect.y],[rect.x+rect.w,rect.y],[rect.x,rect.y+rect.h],[rect.x+rect.w,rect.y+rect.h]].forEach(function(pt){
-    ctx.beginPath();ctx.arc(pt[0],pt[1],hs,0,Math.PI*2);ctx.fill();ctx.stroke();
-   });
-   if(infoEl){
-    var sw=Math.max(1,Math.round(rect.w/imgScale)),sh=Math.max(1,Math.round(rect.h/imgScale));
-    infoEl.textContent='已框選：'+sw+'×'+sh+' px（'+(sw/sh>=2.8?'單行模式':'多行模式')+'）· 可拖曳移動或拉四角微調';
-   }
-  }else if(infoEl){
-   infoEl.textContent='請在圖片上拖曳框選文字範圍';
+
+ function renderLiveHotspots(){
+  var hs=document.getElementById('ocrHotspots');if(!hs)return;
+  hs.replaceChildren();
+  liveItems.forEach(function(item,idx){
+   var b=document.createElement('button');
+   b.type='button';
+   b.className='ocrHotspot'+(item.rec?' rec':'');
+   b.style.left=(item.x*100).toFixed(3)+'%';
+   b.style.top=(item.y*100).toFixed(3)+'%';
+   b.style.width=(item.w*100).toFixed(3)+'%';
+   b.style.height=(item.h*100).toFixed(3)+'%';
+   b.title=item.clean;
+   b.setAttribute('aria-label',item.clean);
+   b.onclick=function(e){
+    e.stopPropagation();
+    var pos=liveSelected.indexOf(idx);
+    if(pos>=0)liveSelected.splice(pos,1);
+    else liveSelected.push(idx);
+    syncLiveSelection();
+   };
+   hs.appendChild(b);
+  });
+  var info=document.getElementById('ocrLiveInfo');
+  if(info){
+   var hasRec=liveItems.some(function(x){return x.rec;});
+   info.textContent=liveItems.length
+    ?('已擷取 '+liveItems.length+' 段文字：直接點照片上的字塊'+(hasRec?'（黃框為最可能項目）':'')+'，可連點多段拼接；字小可按 🔍＋ 放大。')
+    :'未偵測到文字框。請點上方「🔄 增強／反白重掃」或切換 OCR 引擎重試。';
   }
  }
- function vvSize(){var v=window.visualViewport;return {w:v?v.width:window.innerWidth,h:v?v.height:window.innerHeight};}
- function fitModal(){
-  if(!modal)return;
-  var v=window.visualViewport;
-  if(v){modal.style.left=v.offsetLeft+'px';modal.style.top=v.offsetTop+'px';modal.style.width=v.width+'px';modal.style.height=v.height+'px';}
- }
- if(window.visualViewport){window.visualViewport.addEventListener('resize',fitModal);window.visualViewport.addEventListener('scroll',fitModal);}
 
  function showSource(){
   if(ocrBusy){say('目前正在執行 OCR 辨識，請稍候完成…',true);return;}
   var m=document.getElementById('ocrSrcModal');
   if(!m){
    var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal button,#ocrSrcModal label.srcBtn{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb;text-align:center;cursor:pointer;box-sizing:border-box}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
-   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源</h3><div class="sub">建議先用手機內建相機拍好再從相簿導入（畫質最清楚）。Android／微信瀏覽器點「從相簿／系統選照片」可直接選拍照或相簿。</div><label for="ocrFileLib" class="srcBtn go" id="ocrSrcLib">🖼 從相簿／系統選照片</label><label for="ocrFile" class="srcBtn" id="ocrSrcCam">📸 直接開啟相機拍照</label><button type="button" id="ocrSrcCancel">取消</button></div>';
+   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源（免框選自動全圖辨識）</h3><div class="sub">選好照片後會自動用 PaddleOCR 擷取整張畫面的文字框，直接在照片上點選要填入的段落即可。</div><label for="ocrFileLib" class="srcBtn go" id="ocrSrcLib">🖼 從相簿／系統選照片</label><label for="ocrFile" class="srcBtn" id="ocrSrcCam">📸 直接開啟相機拍照</label><button type="button" id="ocrSrcCancel">取消</button></div>';
    document.body.appendChild(m);
    m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
    document.getElementById('ocrSrcLib').addEventListener('click',function(){lib.value='';setTimeout(function(){m.style.display='none';},120);});
@@ -1940,125 +2082,74 @@ addRecord();
   m.style.display='flex';
  }
 
- function openCrop(f){
-  if(!f)return;
-  if(ocrBusy){say('目前正在執行 OCR，請稍候完成再選新照片。',true);return;}
-  makeModal();
-  releaseCropMemory();
-  invertOverride='auto';
-  lastPreviewInverted=false;
-  lastOcrFile=f;
-  var loadedImg=new Image();
-  currentObjUrl=URL.createObjectURL(f);
-  loadedImg.onload=function(){
-   var nw=loadedImg.naturalWidth,nh=loadedImg.naturalHeight;
-   if(!nw||!nh){releaseCropMemory();say('圖片尺寸異常，請換一張照片。');return;}
-   // Mobile safeguard: immediately downscale huge 12MP-48MP photos to <=2560px and free original bitmap.
-   if(isMobile&&Math.max(nw,nh)>2600){
-    var sc=2560/Math.max(nw,nh);
-    var work=document.createElement('canvas');
-    work.width=Math.max(1,Math.round(nw*sc));
-    work.height=Math.max(1,Math.round(nh*sc));
-    var wx=work.getContext('2d');
-    wx.imageSmoothingEnabled=true;wx.imageSmoothingQuality='high';
-    wx.drawImage(loadedImg,0,0,work.width,work.height);
-    loadedImg.onload=null;loadedImg.onerror=null;loadedImg.src='';
-    revokeCurrentUrl();
-    sourceEl=work;sourceW=work.width;sourceH=work.height;
-   }else{
-    sourceEl=loadedImg;sourceW=nw;sourceH=nh;
-   }
-   modal.style.display='flex';
-   document.body.style.overflow='hidden';
-   fitModal();
-   var vs=vvSize();
-   var maxW=Math.min(Math.max(220,vs.w-24),isMobile?920:1400);
-   var maxH=Math.min(Math.max(200,vs.h*0.54),isMobile?640:880);
-   imgScale=Math.min(maxW/sourceW,maxH/sourceH,1);
-   var pw=Math.max(1,Math.round(sourceW*imgScale)),ph=Math.max(1,Math.round(sourceH*imgScale));
-   previewRaw=document.createElement('canvas');previewRaw.width=pw;previewRaw.height=ph;
-   var prx=previewRaw.getContext('2d',{willReadFrequently:true});
-   prx.imageSmoothingEnabled=true;prx.imageSmoothingQuality='high';
-   prx.drawImage(sourceEl,0,0,pw,ph);
-   rebuildPreviewEnhanced();
-   canvas.width=pw;canvas.height=ph;
-   rect=null;
-   drawPreview();
-  };
-  loadedImg.onerror=function(){
-   releaseCropMemory();
-   say('圖片讀取失敗，請換一張照片。');
-  };
-  loadedImg.src=currentObjUrl;
+ function loadImageFromFile(f){
+  return new Promise(function(resolve,reject){
+   var img=new Image();
+   var url=URL.createObjectURL(f);
+   img.onload=function(){resolve({img:img,url:url});};
+   img.onerror=function(){try{URL.revokeObjectURL(url);}catch(e){}reject(new Error('圖片讀取失敗，請換一張照片。'));};
+   img.src=url;
+  });
  }
 
- function closeModal(shouldRelease){
-  if(modal)modal.style.display='none';
-  document.body.style.overflow='';
-  if(shouldRelease)releaseCropMemory();
- }
-
- // Extract native-resolution crop (capped only if oversized) + compute target upscale factor.
- // Running de-grid & background whitening on native camera pixels BEFORE upscaling removes LCD pixel mesh cleanly.
- function extractRawCrop(forPaddle){
-  if(!sourceEl||!rect||rect.w<4||rect.h<4)throw new Error('請先框選要辨識的文字。');
-  var sx=Math.max(0,Math.floor(rect.x/imgScale));
-  var sy=Math.max(0,Math.floor(rect.y/imgScale));
-  var ex=Math.min(sourceW,Math.ceil((rect.x+rect.w)/imgScale));
-  var ey=Math.min(sourceH,Math.ceil((rect.y+rect.h)/imgScale));
-  var sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy);
-  var maxW=forPaddle?(isMobile?1100:1600):(isMobile?1400:2200);
-  var maxH=forPaddle?(isMobile?640:960):(isMobile?700:1100);
-  var maxPx=forPaddle?(isMobile?550000:1200000):(isMobile?750000:1800000);
-  var nativeCap=Math.min(1,maxW/sw,maxH/sh,Math.sqrt(maxPx/(sw*sh)));
-  var nw=Math.max(1,Math.round(sw*nativeCap)),nh=Math.max(1,Math.round(sh*nativeCap));
-  var targetFactor=nh<48?2.8:(nh<96?2.2:(nh<160?1.5:1));
-  var upScale=Math.min(targetFactor,maxW/nw,maxH/nh,Math.sqrt(maxPx/(nw*nh)));
-  var rawRgb=document.createElement('canvas');rawRgb.width=nw;rawRgb.height=nh;
-  var rc=rawRgb.getContext('2d',{willReadFrequently:true});
-  rc.imageSmoothingEnabled=true;rc.imageSmoothingQuality='high';
-  rc.drawImage(sourceEl,sx,sy,sw,sh,0,0,nw,nh);
-  return {rawRgb:rawRgb,upScale:Math.max(1,upScale),aspect:sw/sh};
- }
-
- // Enhance on native crop first (removes LCD pixel grid cleanly), then high-quality upscale + quiet-zone padding.
- function buildOcrCanvas(rawRgb,mode,forPaddle,upScale){
-  var nw=rawRgb.width,nh=rawRgb.height;
-  var inner=document.createElement('canvas');inner.width=nw;inner.height=nh;
-  inner.getContext('2d',{willReadFrequently:true}).drawImage(rawRgb,0,0);
-  applyEnhanceToCanvas(inner,mode);
-  var sc=Math.max(1,upScale||1);
-  var dw=Math.max(1,Math.round(nw*sc)),dh=Math.max(1,Math.round(nh*sc));
-  var pad=forPaddle
-   ?Math.max(24,Math.min(48,Math.round(Math.min(dw,dh)*0.2)))
-   :Math.max(16,Math.min(32,Math.round(Math.min(dw,dh)*0.14)));
-  var out=document.createElement('canvas');out.width=dw+pad*2;out.height=dh+pad*2;
-  var ox=out.getContext('2d',{willReadFrequently:true});
-  ox.fillStyle=(mode&&mode!=='original')?'#ffffff':sampleBorderColor(inner);
-  ox.fillRect(0,0,out.width,out.height);
-  ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';
-  ox.drawImage(inner,0,0,nw,nh,pad,pad,dw,dh);
-  releaseCanvas(inner);
-  return out;
- }
-
- function makeThumbDataUrl(cv){
+ async function prepareFullPhoto(f,engineName,useEnhance){
+  var loaded=await loadImageFromFile(f);
+  var img=loaded.img,url=loaded.url;
   try{
-   var maxW=520,sc=Math.min(1,maxW/Math.max(1,cv.width));
-   var tw=Math.max(1,Math.round(cv.width*sc)),th=Math.max(1,Math.round(cv.height*sc));
-   var tc=document.createElement('canvas');tc.width=tw;tc.height=th;
-   tc.getContext('2d').drawImage(cv,0,0,tw,th);
-   var url=tc.toDataURL('image/jpeg',0.86);
-   releaseCanvas(tc);
-   return url;
-  }catch(e){return '';}
+   var nw=img.naturalWidth,nh=img.naturalHeight;
+   if(!nw||!nh)throw new Error('圖片尺寸異常，請換一張照片。');
+   var maxSide=engineName==='paddle'?(isMobile?1400:1800):(isMobile?1600:2000);
+   var sc=Math.min(1,maxSide/Math.max(nw,nh));
+   var w=Math.max(1,Math.round(nw*sc)),h=Math.max(1,Math.round(nh*sc));
+   var work=document.createElement('canvas');work.width=w;work.height=h;
+   var wx=work.getContext('2d',{willReadFrequently:true});
+   wx.imageSmoothingEnabled=true;wx.imageSmoothingQuality='high';
+   wx.drawImage(img,0,0,w,h);
+
+   var dispMax=isMobile?1100:1400;
+   var dsc=Math.min(1,dispMax/Math.max(w,h));
+   var dw=Math.max(1,Math.round(w*dsc)),dh=Math.max(1,Math.round(h*dsc));
+   var dispCv=document.createElement('canvas');dispCv.width=dw;dispCv.height=dh;
+   dispCv.getContext('2d').drawImage(work,0,0,dw,dh);
+   var displayUrl=dispCv.toDataURL('image/jpeg',0.86);
+   releaseCanvas(dispCv);
+
+   // Free raw camera image bitmap BEFORE enhancement or WASM/ONNX allocation.
+   img.onload=null;img.onerror=null;img.src='';
+   try{URL.revokeObjectURL(url);}catch(e){}
+
+   var primaryBlob=null,fallbackBlob=null,tessCanvas=null;
+   if(engineName==='paddle'){
+    if(useEnhance){
+     invertOverride='auto';
+     applyEnhanceToCanvas(work,'contrast',true);
+     primaryBlob=await canvasToBlob(work,'image/jpeg',0.92);
+     releaseCanvas(work);
+    }else{
+     primaryBlob=await canvasToBlob(work,'image/jpeg',0.92);
+     invertOverride='auto';
+     applyEnhanceToCanvas(work,'contrast',true);
+     fallbackBlob=await canvasToBlob(work,'image/jpeg',0.90);
+     releaseCanvas(work);
+    }
+   }else{
+    invertOverride='auto';
+    applyEnhanceToCanvas(work,useEnhance?'binary':'contrast',true);
+    tessCanvas=work;
+   }
+   return {w:w,h:h,displayUrl:displayUrl,primaryBlob:primaryBlob,fallbackBlob:fallbackBlob,tessCanvas:tessCanvas};
+  }catch(e){
+   img.onload=null;img.onerror=null;img.src='';
+   try{URL.revokeObjectURL(url);}catch(err){}
+   throw e;
+  }
  }
 
  function canvasToBlob(cv,mime,quality){
   return new Promise(function(resolve,reject){
    try{
     if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}
-    cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},mime||'image/png',quality);
+    cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生辨識影像失敗。'));},mime||'image/png',quality);
    }catch(e){reject(e);}
   });
  }
@@ -2185,95 +2276,80 @@ addRecord();
  }
  window.__ocrRank=rankKnown;
 
- function makePick(){
-  var m=document.getElementById('ocrPickModal');if(m)return m;
-  var st=document.createElement('style');
-  st.textContent='#ocrPickModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center}#ocrPickModal .sheet{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrPickModal h3{margin:0 0 4px;font-size:16px}#ocrPickModal .sub{font-size:12px;color:#9ca3af;margin-bottom:8px}#ocrPickModal .thumbWrap{margin:6px 0 10px;padding:6px;background:#111827;border:1px solid #374151;border-radius:9px;text-align:center;display:none}#ocrPickModal .thumbWrap img{max-width:100%;max-height:110px;object-fit:contain;display:inline-block;border-radius:4px}#ocrPickModal .candRow{display:flex;gap:6px;align-items:stretch;margin:6px 0}#ocrPickModal .cand{display:block;flex:1;min-width:0;text-align:left;padding:11px 12px;border:1px solid #4b5563;border-radius:10px;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#ocrPickModal .cand.best{border-color:#20e0a0;background:#0f2a22}#ocrPickModal .cand small{display:block;font:11px system-ui;color:#9ca3af;margin-top:3px}#ocrPickModal .candDel{flex:0 0 38px;border:1px solid #4b5563;border-radius:10px;background:#2b1d20;color:#fca5a5;font-size:15px;font-weight:700;padding:0}#ocrPickModal input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace}#ocrPickModal .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ocrPickModal .row button{flex:1;min-width:90px;border:0;border-radius:9px;padding:11px;font-weight:650;background:#374151;color:#e5e7eb}#ocrPickModal .row .go{background:#2878d0;color:#fff}';
-  document.head.appendChild(st);
-  m=document.createElement('div');m.id='ocrPickModal';
-  m.innerHTML='<div class="sheet"><h3 id="ocrPickTitle"></h3><div class="thumbWrap" id="ocrPickThumbWrap"><img id="ocrPickThumb" alt="裁切預覽"></div><div class="sub" id="ocrPickSub"></div><div id="ocrPickList"></div><div class="sub" style="margin-top:10px">對照上方裁切圖核對／修改 OCR 原文：</div><input id="ocrPickInput"><div class="row"><button type="button" id="ocrPickCancel">取消</button><button type="button" id="ocrPickRecrop" style="display:none">🔄 重新框選</button><button type="button" class="go" id="ocrPickGo">填入上方文字</button></div></div>';
-  document.body.appendChild(m);
-  function closePick(){m.style.display='none';var th=document.getElementById('ocrPickThumb');if(th)th.src='';}
-  m.addEventListener('click',function(e){if(e.target===m)closePick();});
-  document.getElementById('ocrPickCancel').onclick=function(){closePick();say('已取消填入。');};
-  document.getElementById('ocrPickRecrop').onclick=function(){closePick();if(lastOcrFile)openCrop(lastOcrFile);};
-  return m;
- }
  function fillTarget(value,note){
   if(!target)return;
   var field=target.classList.contains('netNameText')?'NET NAME':'SUB-BIN';
-  target.value=value.trim().replace(/\s+/g,' ');
+  target.value=String(value||'').replace(/\r?\n/g,' ').trim().replace(/\s+/g,' ');
+  if(window.autoGrowField)window.autoGrowField(target);
   target.dispatchEvent(new Event('input',{bubbles:true}));
   target.dispatchEvent(new Event('change',{bubbles:true}));
   rememberKnown();
-  say('已填入 '+field+'：'+target.value+(note||'')+'。請再次核對 0/O、1/I、底線及連字號。');
-  var m=document.getElementById('ocrPickModal');if(m)m.style.display='none';
-  var th=document.getElementById('ocrPickThumb');if(th)th.src='';
- }
- function showPick(field,ocrText,ranks,conf,thumbUrl){
-  var m=makePick(),label=field==='netNameText'?'NET NAME':'SUB-BIN',list=document.getElementById('ocrPickList');
-  document.getElementById('ocrPickTitle').textContent=label+' 辨識結果'+(conf>0?'（信心 '+Math.round(conf)+'%）':'');
-  var tw=document.getElementById('ocrPickThumbWrap'),th=document.getElementById('ocrPickThumb');
-  if(thumbUrl){th.src=thumbUrl;tw.style.display='block';}else{th.src='';tw.style.display='none';}
-  document.getElementById('ocrPickSub').textContent=ranks.length?'已對照已知清單，最接近的項目如下（點選即可填入；右側 × 可刪除誤存的紀錄）：':'清單中沒有相近項目，請對照上方裁切圖核對 OCR 原文後填入。';
-  list.innerHTML='';
-  var builtins=builtinSetFor(field);
-  ranks.forEach(function(r,idx){
-   var row=document.createElement('div');row.className='candRow';
-   var b=document.createElement('button');b.type='button';
-   var best=idx===0&&r.ratio<=0.25&&(!ranks[1]||ranks[1].ratio-r.ratio>=0.08);
-   b.className='cand'+(best?' best':'');
-   b.textContent=r.text;
-   var sm=document.createElement('small');sm.textContent=(best?'最可能　':'')+'相似度 '+Math.round((1-r.ratio)*100)+'%';b.appendChild(sm);
-   b.onclick=function(){fillTarget(r.text,'（已對照清單）');};
-   row.appendChild(b);
-   if(!builtins[r.text.toUpperCase()]){
-    var del=document.createElement('button');del.type='button';del.className='candDel';del.textContent='×';del.title='從本機記憶清單刪除此項目';
-    del.onclick=function(){removeKnownItem(field,r.text);row.remove();};
-    row.appendChild(del);
-   }
-   list.appendChild(row);
-  });
-  var inp=document.getElementById('ocrPickInput');inp.value=ocrText;
-  var recropBtn=document.getElementById('ocrPickRecrop');if(recropBtn)recropBtn.style.display=lastOcrFile?'inline-block':'none';
-  document.getElementById('ocrPickGo').onclick=function(){if(inp.value.trim())fillTarget(inp.value);};
-  m.style.display='flex';
+  if(window.refreshPresetQuicks)window.refreshPresetQuicks();
+  say('已填入 '+field+'：'+target.value+(note||'')+'。可在大框中直接修改確認。');
  }
 
- // Sort PaddleOCR text boxes in natural top-to-bottom, left-to-right reading order.
- function sortPaddleItems(items){
-  if(!items||items.length<=1)return items||[];
-  function getBox(it){
-   var pts=it.box||it.poly||it.polygon||it.points;
-   if(Array.isArray(pts)&&pts.length>=4){
-    if(Array.isArray(pts[0])){
-     var xs=pts.map(function(p){return Number(p[0])||0;}),ys=pts.map(function(p){return Number(p[1])||0;});
-     var minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
-     return {x:Math.min.apply(null,xs),cy:(minY+maxY)/2,h:Math.max(1,maxY-minY)};
-    }else if(typeof pts[0]==='number'&&pts.length>=4){
-     return {x:pts[0],cy:(pts[1]+pts[3])/2,h:Math.max(1,pts[3]-pts[1])};
-    }
+ function extractNormalizedBox(it,imgW,imgH){
+  var pts=it&&(it.poly||it.box||it.polygon||it.points);
+  var x0=0,y0=0,x1=0,y1=0;
+  if(Array.isArray(pts)&&pts.length>=4){
+   if(Array.isArray(pts[0])){
+    var xs=pts.map(function(p){return Number(p[0])||0;}),ys=pts.map(function(p){return Number(p[1])||0;});
+    x0=Math.min.apply(null,xs);x1=Math.max.apply(null,xs);
+    y0=Math.min.apply(null,ys);y1=Math.max.apply(null,ys);
+   }else if(typeof pts[0]==='number'){
+    x0=Number(pts[0])||0;y0=Number(pts[1])||0;x1=Number(pts[2])||0;y1=Number(pts[3])||0;
    }
+  }else if(it&&it.bbox&&typeof it.bbox.x0==='number'){
+   x0=it.bbox.x0;y0=it.bbox.y0;x1=it.bbox.x1;y1=it.bbox.y1;
+  }else{
    return null;
   }
-  var mapped=items.map(function(it,idx){return {it:it,b:getBox(it),idx:idx};});
-  if(mapped.some(function(x){return !x.b;}))return items;
-  mapped.sort(function(a,b){
-   var tol=Math.min(a.b.h,b.b.h)*0.55;
-   if(Math.abs(a.b.cy-b.b.cy)<=tol)return a.b.x-b.b.x;
-   return a.b.cy-b.b.cy;
+  if(x1<=x0||y1<=y0||imgW<=0||imgH<=0)return null;
+  var nx=Math.max(0,Math.min(0.99,x0/imgW));
+  var ny=Math.max(0,Math.min(0.99,y0/imgH));
+  var nw=Math.max(0.015,Math.min(1-nx,(x1-x0)/imgW));
+  var nh=Math.max(0.015,Math.min(1-ny,(y1-y0)/imgH));
+  return {x:nx,y:ny,w:nw,h:nh};
+ }
+
+ function isRecommendedBox(cleanText,fieldKey){
+  if(!cleanText||cleanText.length<3)return false;
+  if(fieldKey==='netNameText'){
+   return /_/.test(cleanText)&&cleanText.length>=6&&/[A-Za-z]/.test(cleanText);
+  }
+  var ranks=rankKnown(cleanText,fieldKey);
+  if(ranks&&ranks[0]&&ranks[0].ratio<=0.35)return true;
+  return /^\d{5,}/.test(cleanText)||/_/.test(cleanText)&&cleanText.length>=8;
+ }
+
+ function buildBoxesFromItems(rawList,imgW,imgH,fieldKey){
+  var out=[];
+  (rawList||[]).forEach(function(it){
+   var raw=String(it.text||'').replace(/\r?\n/g,' ').trim();
+   if(!raw)return;
+   var clean=cleanOcrText(raw,fieldKey);
+   if(!clean||clean.replace(/[^A-Za-z0-9]/g,'').length<2)return;
+   var box=extractNormalizedBox(it,imgW,imgH);
+   if(!box)return;
+   out.push({raw:raw,clean:clean,x:box.x,y:box.y,w:box.w,h:box.h,rec:isRecommendedBox(clean,fieldKey)});
   });
-  return mapped.map(function(x){return x.it;});
+  out.sort(function(a,b){
+   var tol=Math.min(a.h,b.h)*0.6;
+   if(Math.abs((a.y+a.h/2)-(b.y+b.h/2))<=tol)return a.x-b.x;
+   return a.y-b.y;
+  });
+  return out;
  }
 
  async function getPaddleEngine(){
   if(paddleEnginePromise)return paddleEnginePromise;
   paddleEnginePromise=(async function(){
+   setLiveLoading(true,'正在載入 PaddleOCR.js（首次使用需要網路）…');
    say('正在載入 PaddleOCR.js 程式（首次使用需要網路）…',true);
    if(!paddleModulePromise)paddleModulePromise=import('https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm');
    var mod=await paddleModulePromise;
+   setLiveLoading(true,'正在載入 PP-OCRv6 英文模型（約 31 MB，首次較久）…');
    say('正在載入 PP-OCRv6 英文模型（約 31 MB，首次較久）…',true);
-   // On mobile, force single-threaded WASM + small batch sizes to avoid WebGPU/SharedArrayBuffer OOM crashes.
    var cfg=isMobile
     ?{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:2,ortOptions:{backend:'wasm',numThreads:1}}
     :{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:4,ortOptions:{backend:'auto',numThreads:2}};
@@ -2289,158 +2365,120 @@ addRecord();
   try{return await paddleEnginePromise;}catch(e){paddleEnginePromise=null;throw e;}
  }
 
- async function runPaddleOCR(){
-  if(ocrBusy)return;
-  if(!rect||rect.w<8||rect.h<8){say('請先框選要辨識的文字。',true);return;}
-  if(!target)return;
+ async function scanFullPhoto(f,engineName,useEnhance,isFallback){
+  if(!f||!target)return;
+  if(ocrBusy&&!isFallback){say('目前正在執行 OCR，請稍候完成。',true);return;}
   ocrBusy=true;
-  var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
-  var primaryBlob=null,fallbackBlob=null,thumbUrl='',pkg=null,padded=null,padOrig=null;
+  lastOcrFile=f;
+  liveEngine=engineName||'paddle';
+  liveEnhanced=!!useEnhance;
+  liveFieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
+  var myRun=++liveAbortId;
+
+  makeLiveModal();
+  liveModal.style.display='flex';
+  document.body.style.overflow='hidden';
+  fitLiveModal();
+  document.getElementById('ocrLiveTitle').textContent='點選照片文字（'+(liveFieldKey==='netNameText'?'NET NAME':'SUB-BIN')+'）';
+  document.getElementById('ocrEngineBadge').textContent=(liveEngine==='paddle'?'PaddleOCR':'Tesseract')+(liveEnhanced?' · 增強':'');
+  document.getElementById('ocrSwitchEngine').textContent=liveEngine==='paddle'?'切換 Tesseract':'切換 PaddleOCR';
+  document.getElementById('ocrToggleEnhance').textContent=liveEnhanced?'🔄 原圖模式重掃':'🔄 增強／反白重掃';
+  liveItems=[];liveSelected=[];
+  var hsEl=document.getElementById('ocrHotspots');if(hsEl)hsEl.replaceChildren();
+  var prevEl=document.getElementById('ocrLivePreview');if(prevEl){prevEl.value='';prevEl.style.height='42px';}
+  var matchEl=document.getElementById('ocrLiveMatch');if(matchEl)matchEl.style.display='none';
+  if(!isFallback)setLiveZoom(0);
+  setLiveLoading(true,(liveEngine==='paddle'?'PaddleOCR':'Tesseract')+' 正在準備照片並釋放記憶體…');
+
+  var prep=null;
   try{
-   say('正在裁切並釋放照片記憶體…',true);
-   pkg=extractRawCrop(true);
-   padded=buildOcrCanvas(pkg.rawRgb,enhanceMode,true,pkg.upScale);
-   thumbUrl=makeThumbDataUrl(padded);
-   primaryBlob=await canvasToBlob(padded,'image/png');
-   releaseCanvas(padded);padded=null;
-   if(enhanceMode!=='original'){
-    padOrig=buildOcrCanvas(pkg.rawRgb,'original',true,pkg.upScale);
-    fallbackBlob=await canvasToBlob(padOrig,'image/jpeg',0.92);
-    releaseCanvas(padOrig);padOrig=null;
-   }
-   releaseCanvas(pkg.rawRgb);pkg=null;
-   // Close modal & free full-res camera photo BEFORE loading heavy ONNX/WASM runtime.
-   closeModal(true);
-   await releaseTesseractWorker();
+   prep=await prepareFullPhoto(f,liveEngine,liveEnhanced);
+   if(myRun!==liveAbortId)return;
+   var imgEl=document.getElementById('ocrLiveImg');
+   if(imgEl)imgEl.src=prep.displayUrl;
 
-   var engine=await getPaddleEngine();
-   say('PaddleOCR 正在本機辨識…',true);
-   var results=await engine.predict(primaryBlob);
-   var items=(results&&results[0]&&results[0].items)||[];
-   if(!items.length&&fallbackBlob){
-    say('PaddleOCR 改用原圖模式重試…',true);
-    results=await engine.predict(fallbackBlob);
-    items=(results&&results[0]&&results[0].items)||[];
-   }
-   items=sortPaddleItems(items);
-   var raw=items.map(function(x){return String(x.text||'').trim();}).filter(Boolean).join(' ');
-   if(!raw)throw new Error('沒有辨識到文字。請重新框選或改用 Tesseract。');
-   var cleaned=cleanOcrText(raw,fieldKey);
-   if(!cleaned)throw new Error('沒有取得有效英文／數字文字。請重新框選或改用 Tesseract。');
-   var ranks=rankKnown(cleaned,fieldKey).filter(function(r){return r.ratio<=0.6;});
-   say('PaddleOCR 本機辨識完成。請對照裁切圖核對結果後填入。');
-   showPick(fieldKey,cleaned,ranks,0,thumbUrl);
-  }catch(err){
-   closeModal(true);
-   say('PaddleOCR 失敗：'+(err&&err.message?err.message:String(err))+'。手機記憶體較緊時建議改用 Tesseract。');
-  }finally{
-   if(padded)releaseCanvas(padded);
-   if(padOrig)releaseCanvas(padOrig);
-   if(pkg&&pkg.rawRgb)releaseCanvas(pkg.rawRgb);
-   primaryBlob=null;fallbackBlob=null;
-   if(isMobile)await releasePaddleEngine();
-   ocrBusy=false;hideToast();
-  }
- }
-
- async function runOCR(){
-  if(ocrBusy)return;
-  if(!rect||rect.w<8||rect.h<8){say('請先緊貼 NET NAME 或 SUB-BIN 的值框選；不要把整個視窗一起框進去。',true);return;}
-  if(!target)return;
-  ocrBusy=true;
-  var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
-  var pkg=null,firstCv=null,thumbUrl='';
-  try{
-   say('正在裁切並增強影像…',true);
-   pkg=extractRawCrop(false);
-   firstCv=buildOcrCanvas(pkg.rawRgb,enhanceMode,false,pkg.upScale);
-   thumbUrl=makeThumbDataUrl(firstCv);
-   // Release 12MP-48MP original photo & preview canvases BEFORE loading Tesseract WASM!
-   closeModal(true);
-   await releasePaddleEngine();
-
-   say('正在啟動 Tesseract OCR…',true);
-   var w=await getWorker();
-   var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
-   var primaryPsm=pkg.aspect>=2.8?'7':'6';
-   var altPsm=primaryPsm==='7'?'6':'7';
-   var altMode=enhanceMode==='binary'?'contrast':(enhanceMode==='original'?'contrast':'binary');
-   var cands=[],bestConf=0;
-
-   async function runPass(label,cv,psm){
-    try{
-     say('Tesseract 辨識中（'+label+'）…',true);
-     await w.setParameters({
-      tessedit_pageseg_mode:psm,
-      tessedit_char_whitelist:WL,
-      preserve_interword_spaces:'1',
-      user_defined_dpi:'300'
-     });
-     var res=await w.recognize(cv);
-     var txt=res&&res.data?res.data.text:'';
-     var conf=res&&res.data&&typeof res.data.confidence==='number'?res.data.confidence:0;
-     var line=cleanOcrText(txt,fieldKey);
-     if(line.length>0){cands.push({t:line,c:conf});if(conf>bestConf)bestConf=conf;}
-     return {t:line,c:conf};
-    }finally{
-     releaseCanvas(cv);
+   var detectedBoxes=[];
+   if(liveEngine==='paddle'){
+    await releaseTesseractWorker();
+    var engine=await getPaddleEngine();
+    if(myRun!==liveAbortId)return;
+    setLiveLoading(true,'PaddleOCR 正在掃描整張照片的文字框…');
+    var results=await engine.predict(prep.primaryBlob);
+    if(myRun!==liveAbortId)return;
+    var r0=results&&results[0];
+    var pItems=(r0&&r0.items)||[];
+    var pW=(r0&&r0.image&&r0.image.width)||prep.w;
+    var pH=(r0&&r0.image&&r0.image.height)||prep.h;
+    detectedBoxes=buildBoxesFromItems(pItems,pW,pH,liveFieldKey);
+    if(!detectedBoxes.length&&prep.fallbackBlob){
+     setLiveLoading(true,'PaddleOCR 改用增強對比模式重掃…');
+     results=await engine.predict(prep.fallbackBlob);
+     if(myRun!==liveAbortId)return;
+     r0=results&&results[0];
+     pItems=(r0&&r0.items)||[];
+     pW=(r0&&r0.image&&r0.image.width)||prep.w;
+     pH=(r0&&r0.image&&r0.image.height)||prep.h;
+     detectedBoxes=buildBoxesFromItems(pItems,pW,pH,liveFieldKey);
     }
-   }
-
-   var p1Cv=firstCv;firstCv=null;
-   var p1=await runPass('主模式',p1Cv,primaryPsm);
-
-   // Early exit when first pass is already crisp & high-confidence (faster + lower mobile RAM).
-   var topKnown=p1.t?rankKnown(p1.t,fieldKey)[0]:null;
-   var strongFirst=p1.t.length>=4&&(p1.c>=(isMobile?86:90)||(p1.c>=80&&topKnown&&topKnown.ratio<=0.12));
-   if(!strongFirst){
-    var cv2=buildOcrCanvas(pkg.rawRgb,altMode,false,pkg.upScale);
-    await runPass(altMode==='binary'?'自適應二值化':'高對比備援',cv2,primaryPsm);
-   }
-   if(bestConf<72||!cands.length){
-    var blurBase=buildOcrCanvas(pkg.rawRgb,'gray',false,pkg.upScale);
-    var cv3=prepVariant(blurBase,0.6,true);
-    releaseCanvas(blurBase);
-    await runPass('去摩爾紋＋切換排版',cv3,altPsm);
-   }
-
-   // Vote: most frequent text wins; ties prefer underscores (NET NAME) or spaces (SUB-BIN) then higher confidence.
-   var cnt={};
-   function ck(t){return (fieldKey==='netNameText'?t.replace(/[_\s]+/g,''):t.replace(/\s+/g,'')).toUpperCase();}
-   cands.forEach(function(x){var k=ck(x.t);cnt[k]=(cnt[k]||0)+1;});
-   var top=0;Object.keys(cnt).forEach(function(k){if(cnt[k]>top)top=cnt[k];});
-   var pool=cands.filter(function(x){return cnt[ck(x.t)]===top;}).sort(function(a,b){
-    if(fieldKey==='netNameText'){
-     var ua=(a.t.match(/_/g)||[]).length,ub=(b.t.match(/_/g)||[]).length;
-     return (ub-ua)||(b.c-a.c);
-    }
-    var sa=(a.t.match(/ /g)||[]).length,sb=(b.t.match(/ /g)||[]).length;
-    return (sb-sa)||(b.c-a.c);
-   });
-   var candidate=pool.length?pool[0].t:'';
-   var merged={};
-   cands.forEach(function(x){
-    rankKnown(x.t,fieldKey).forEach(function(r){
-     if(!merged[r.text]||r.ratio<merged[r.text].ratio)merged[r.text]=r;
+   }else{
+    await releasePaddleEngine();
+    setLiveLoading(true,'正在啟動 Tesseract 整圖掃描…');
+    var w=await getWorker();
+    if(myRun!==liveAbortId)return;
+    await w.setParameters({
+     tessedit_pageseg_mode:'11',
+     preserve_interword_spaces:'1',
+     user_defined_dpi:'300'
     });
-   });
-   var ranks=Object.keys(merged).map(function(k){return merged[k];}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3).filter(function(r){return r.ratio<=0.6;});
-   if(!candidate&&!ranks.length){
-    say('這次沒有取得可用文字。請緊貼文字重新框選，或切換「高對比／二值化」再試一次。');
-    if(lastOcrFile)showPick(fieldKey,'',[],0,thumbUrl);
+    setLiveLoading(true,'Tesseract 正在掃描整張照片…');
+    var res;
+    try{res=await w.recognize(prep.tessCanvas,{},{blocks:true});}
+    catch(e3){res=await w.recognize(prep.tessCanvas);}
+    if(myRun!==liveAbortId)return;
+    var data=(res&&res.data)||{};
+    var lines=[];
+    if(Array.isArray(data.lines)&&data.lines.length){
+     lines=data.lines;
+    }else if(Array.isArray(data.blocks)){
+     data.blocks.forEach(function(b){
+      (b.paragraphs||[]).forEach(function(p){
+       (p.lines||[]).forEach(function(l){lines.push(l);});
+      });
+     });
+    }
+    if(!lines.length&&Array.isArray(data.words))lines=data.words;
+    var filtered=lines.filter(function(l){return l&&l.bbox&&(typeof l.confidence!=='number'||l.confidence>=25);});
+    detectedBoxes=buildBoxesFromItems(filtered,prep.w,prep.h,liveFieldKey);
+   }
+
+   if(myRun!==liveAbortId)return;
+   liveItems=detectedBoxes;
+   liveSelected=[];
+   setLiveLoading(false);
+   renderLiveHotspots();
+   say((liveEngine==='paddle'?'PaddleOCR':'Tesseract')+' 全圖辨識完成（共 '+liveItems.length+' 段文字）。請直接在照片上點選字塊。');
+  }catch(err){
+   if(myRun!==liveAbortId)return;
+   if(liveEngine==='paddle'&&!isFallback){
+    if(prep&&prep.tessCanvas){releaseCanvas(prep.tessCanvas);prep.tessCanvas=null;}
+    if(prep){prep.primaryBlob=null;prep.fallbackBlob=null;}
+    await releasePaddleEngine();
+    setLiveLoading(true,'PaddleOCR 載入或辨識失敗，自動改用 Tesseract 重掃…');
+    say('PaddleOCR 失敗，自動切換 Tesseract 辨識中…',true);
+    await scanFullPhoto(f,'tesseract',liveEnhanced,true);
     return;
    }
-   say('辨識完成（信心值 '+Math.round(bestConf)+'%）。請對照裁切圖核對後填入。');
-   showPick(fieldKey,candidate,ranks,bestConf,thumbUrl);
-  }catch(err){
-   closeModal(true);
+   setLiveLoading(false);
+   var info=document.getElementById('ocrLiveInfo');
+   if(info)info.textContent='辨識失敗：'+(err&&err.message?err.message:String(err))+'。請換張照片或切換引擎重試。';
    say('OCR 失敗：'+(err&&err.message?err.message:String(err)));
   }finally{
-   if(firstCv)releaseCanvas(firstCv);
-   if(pkg&&pkg.rawRgb)releaseCanvas(pkg.rawRgb);
-   // On mobile, immediately terminate Tesseract WASM worker to prevent iOS Safari Jetsam OOM on repeated scans.
-   if(isMobile)await releaseTesseractWorker();
-   ocrBusy=false;hideToast();
+   if(prep&&prep.tessCanvas){releaseCanvas(prep.tessCanvas);prep.tessCanvas=null;}
+   if(prep){prep.primaryBlob=null;prep.fallbackBlob=null;}
+   if(!isFallback){
+    if(isMobile){await releasePaddleEngine();await releaseTesseractWorker();}
+    ocrBusy=false;hideToast();
+   }
   }
  }
 
@@ -2451,8 +2489,8 @@ addRecord();
   target=card.querySelector('.'+btn.getAttribute('data-ocr-target'));
   showSource();
  });
- file.addEventListener('change',function(){var f=file.files&&file.files[0];file.value='';if(!f||!target)return;openCrop(f);});
- lib.addEventListener('change',function(){var f=lib.files&&lib.files[0];lib.value='';if(!f||!target)return;openCrop(f);});
+ file.addEventListener('change',function(){var f=file.files&&file.files[0];file.value='';if(!f||!target)return;scanFullPhoto(f,'paddle',false);});
+ lib.addEventListener('change',function(){var f=lib.files&&lib.files[0];lib.value='';if(!f||!target)return;scanFullPhoto(f,'paddle',false);});
 })();
 </script>
 
