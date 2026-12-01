@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra / GAUR / BISON SN Report Generator V134</title>
+<title>Salamandra / GAUR / BISON SN Report Generator V135</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -448,8 +448,8 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 </select>
 <select class="errorLoadType" style="display:none;margin-top:7px"><option value="vrs">VRS</option><option value="osfp">OSFP</option></select>
 <select class="errorAin" style="display:none;margin-top:7px"><option value="0">AIN0</option><option value="1">AIN1</option><option value="2">AIN2</option><option value="3">AIN3</option></select>
-<input class="errorCustom" placeholder="輸入自訂 Error Code" style="display:none;margin-top:7px">
-<div class="errorDetail" aria-live="polite" style="display:none;margin-top:7px;padding:9px 11px;border:1px solid #444;border-radius:8px;font-size:12px;line-height:1.4;overflow-wrap:anywhere;color:#b8c2ce"></div>
+<textarea class="errorCustom" rows="2" placeholder="選取上方 Error Code 後可直接在此手動編輯，或直接輸入 Error Code" style="min-height:46px;resize:vertical;margin-top:7px;font-size:13px;line-height:1.4"></textarea>
+<div class="errorDetail" aria-live="polite" style="display:none"></div>
 </div>
 <div class="full">
 <label>Status</label>
@@ -967,17 +967,18 @@ function addStep(card, presetValue){
  moveDown.onclick=function(){if(row.nextElementSibling){row.parentNode.insertBefore(row,row.nextElementSibling.nextElementSibling);renumberSteps(card);flashMoved(row);}};
  moveControls.appendChild(moveUp);moveControls.appendChild(moveDown);
  var action=document.createElement('select');action.className='stepSelect';
- var first=document.createElement('option');first.value='';first.textContent='選擇 Status';action.appendChild(first);
  var customOption=document.createElement('option');customOption.value='custom';customOption.textContent='自訂輸入 …';action.appendChild(customOption);
  for(var i=0;i<statusGroups.length;i++){
   var og=document.createElement('optgroup');og.label=statusGroups[i].name;
   for(var k=0;k<statusGroups[i].items.length;k++){
-   var op=document.createElement('option');op.value=i+'_'+k;var optItem=statusGroups[i].items[k];op.textContent=optItem.label+(['replace_part','handoff_part','resistance_test','check_test','ict_handoff','reassemble_part','assemble_part','assemble_handoff'].indexOf(optItem.result)>=0?' …':'');og.appendChild(op);
+   var optItem=statusGroups[i].items[k];
+   if(optItem.result==='custom')continue;
+   var op=document.createElement('option');op.value=i+'_'+k;op.textContent=optItem.label+(['replace_part','handoff_part','resistance_test','check_test','ict_handoff','reassemble_part','assemble_part','assemble_handoff'].indexOf(optItem.result)>=0?' …':'');og.appendChild(op);
   }
   action.appendChild(og);
  }
  var result=document.createElement('button');result.type='button';result.className='resultToggle pass';result.textContent='Pass';result.style.display='none';result.dataset.state='pass';
- var custom=document.createElement('input');custom.className='stepCustom';custom.placeholder='輸入 Status 內容…';custom.style.display='none';
+ var custom=document.createElement('input');custom.className='stepCustom';custom.placeholder='直接輸入 Status 內容，或從上方改選預設動作…';custom.style.display='block';
  var statusDetail=document.createElement('input');statusDetail.className='statusDetail';statusDetail.placeholder='補充資訊（可留空）…';statusDetail.style.display='none';
  var reTarget=document.createElement('select');reTarget.className='reTarget';reTarget.style.display='none';
  var reTargetFirst=document.createElement('option');reTargetFirst.value='';reTargetFirst.textContent='選擇零件';reTarget.appendChild(reTargetFirst);
@@ -1119,7 +1120,9 @@ function addStep(card, presetValue){
  reassembleResult.onclick=function(){reassembleResult.dataset.state=reassembleResult.dataset.state==='pass'?'still_failed':'pass';reassembleResult.textContent=reassembleResult.dataset.state==='pass'?'Pass':'Still Failed';reassembleResult.className='resultToggle reassembleResult '+(reassembleResult.dataset.state==='pass'?'pass':'fail');};
  replaceResult.onclick=function(){replaceResult.dataset.state=replaceResult.dataset.state==='pass'?'still_failed':'pass';replaceResult.textContent=replaceResult.dataset.state==='pass'?'Pass':'Still Failed';replaceResult.className='resultToggle replaceResult '+(replaceResult.dataset.state==='pass'?'pass':'fail');};
  row.appendChild(no);row.appendChild(moveControls);row.appendChild(action);row.appendChild(result);row.appendChild(custom);row.appendChild(statusDetail);row.appendChild(reTarget);row.appendChild(harnessVariant);row.appendChild(cableInput);row.appendChild(partCustom);row.appendChild(partDetail);row.appendChild(reburnWrap);row.appendChild(reassembleResult);row.appendChild(replaceResult);row.appendChild(assembleResult);row.appendChild(resistanceName);row.appendChild(resistanceResult);row.appendChild(resistanceOhms);row.appendChild(checkPart);row.appendChild(checkHarness);row.appendChild(checkName);row.appendChild(checkResult);row.appendChild(ictTarget);row.appendChild(ictCustom);row.appendChild(furtherDebug);row.appendChild(remove);
- card.querySelector('.statusSteps').appendChild(row);renumberSteps(card);if(presetValue){action.value=presetValue;action.dispatchEvent(new Event('change',{bubbles:true}));}
+ card.querySelector('.statusSteps').appendChild(row);renumberSteps(card);
+ if(presetValue){action.value=presetValue;action.dispatchEvent(new Event('change',{bubbles:true}));}
+ else{action.value='custom';custom.style.display='block';}
  return row;
 }
 function flashMoved(row){row.classList.remove('justMoved');void row.offsetWidth;row.classList.add('justMoved');setTimeout(function(){row.classList.remove('justMoved');},500);}
@@ -1264,8 +1267,7 @@ function updateErrorOptionsForStation(card){
   }else if(station==='R_FT'){
    errorWrap.style.display='block';
    if(ftCat){populateGbFtCategories(card);ftCat.style.display='block';ftCat.value='';}
-   card.querySelector('.errorCustom').value='';card.querySelector('.errorCustom').style.display='none';
-   card.querySelector('.errorDetail').textContent='';card.querySelector('.errorDetail').style.display='none';
+   card.querySelector('.errorCustom').value='';
    populateFtSubOptions(card,false);
    return;
   }else{
@@ -1295,10 +1297,9 @@ function updateErrorOptionsForStation(card){
   errorSelect.value=prevVal;
  }else{
   errorSelect.value='';
-  card.querySelector('.errorCustom').value='';card.querySelector('.errorCustom').style.display='none';
+  card.querySelector('.errorCustom').value='';
   card.querySelector('.errorLoadType').style.display='none';
   card.querySelector('.errorAin').style.display='none';
-  card.querySelector('.errorDetail').textContent='';card.querySelector('.errorDetail').style.display='none';
  }
 }
 
@@ -1320,17 +1321,17 @@ function addRecord(skipInitialStep){
  var station=card.querySelector('.station'),custom=card.querySelector('.stationCustom');
  var errorSelect=card.querySelector('.errorSelect'),errorCustom=card.querySelector('.errorCustom'),errorAin=card.querySelector('.errorAin'),errorLoadType=card.querySelector('.errorLoadType');
  function updateErrorDetail(){
-  errorCustom.style.display=errorSelect.value==='__custom'?'block':'none';
+  errorCustom.style.display='block';
   errorAin.style.display=errorSelect.value==='__swb_leakage'?'block':'none';
   errorLoadType.style.display=errorSelect.value==='__monitoring_load'?'block':'none';
-  var detail=card.querySelector('.errorDetail');
   var full='';
   if(errorSelect.value==='__swb_leakage') full='a2d_leakage_monitoring-monitor_swb_leak_AIN'+errorAin.value+'-FAIL-MEASUREMENT';
   else if(errorSelect.value==='__monitoring_load') full='monitoring_with_load-monitoring_'+errorLoadType.value+'_with_load-FAIL-MEASUREMENT;';
   else if(errorSelect.value && errorSelect.value!=='__custom') full=errorSelect.value;
-  detail.textContent=full;
-  detail.style.display=full?'block':'none';
-  if(full)updateSubbinDatalistForError(full);
+  if(full){
+   errorCustom.value=full;
+   updateSubbinDatalistForError(full);
+  }
  }
  errorSelect.addEventListener('change',updateErrorDetail);
  errorAin.addEventListener('change',updateErrorDetail);
@@ -1372,7 +1373,10 @@ function makeReport(){
   var stationSel=c.querySelector('.station');
   var station=stationSel.value==='__custom'?c.querySelector('.stationCustom').value.trim():stationSel.value;
   var errorSel=c.querySelector('.errorSelect');
-  var error=errorSel.value==='__custom'?c.querySelector('.errorCustom').value.trim():(errorSel.value==='__swb_leakage'?'a2d_leakage_monitoring-monitor_swb_leak_AIN'+c.querySelector('.errorAin').value+'-FAIL-MEASUREMENT':(errorSel.value==='__monitoring_load'?'monitoring_with_load-monitoring_'+c.querySelector('.errorLoadType').value+'_with_load-FAIL-MEASUREMENT;':errorSel.value.trim()));
+  var error=(c.querySelector('.errorCustom').value||'').replace(/\r?\n/g,' ').trim();
+  if(!error&&errorSel.value&&errorSel.value!=='__custom'){
+   error=errorSel.value==='__swb_leakage'?'a2d_leakage_monitoring-monitor_swb_leak_AIN'+c.querySelector('.errorAin').value+'-FAIL-MEASUREMENT':(errorSel.value==='__monitoring_load'?'monitoring_with_load-monitoring_'+c.querySelector('.errorLoadType').value+'_with_load-FAIL-MEASUREMENT;':errorSel.value.trim());
+  }
   var jtagMode=isJtagStation(station),ftMode=isFtStation(station);
   var subbin=jtagMode?'':c.querySelector('.subbinText').value.trim();
   if(!jtagMode && (!subbin || /^(?:N\s*\/?\s*A|NOT\s+AVAILABLE|NONE)$/i.test(subbin.replace(/\s+/g,'')))) subbin='N/A';
@@ -1618,8 +1622,9 @@ function parseOutputInner(){
        es.value='__monitoring_load';c.querySelector('.errorLoadType').value=val.indexOf('_osfp_')>=0?'osfp':'vrs';
       }else if(!useGbErr&&/^a2d_leakage_monitoring-monitor_swb_leak_AIN([0-3])-FAIL-MEASUREMENT;?$/i.test(val)){
        es.value='__swb_leakage';c.querySelector('.errorAin').value=val.match(/AIN([0-3])/i)[1];
-      }else {es.value='__custom';c.querySelector('.errorCustom').style.display='block';c.querySelector('.errorCustom').value=val;}
+      }else {es.value='__custom';}
       es.dispatchEvent(new Event('change'));
+      c.querySelector('.errorCustom').value=val;
      }
     }else if(key==='NETNAME') c.querySelector('.netNameText').value=val;
     else if(key==='SUBBIN') c.querySelector('.subbinText').value=normalizeSubBin(val);
@@ -1696,20 +1701,21 @@ function validateRecords(){
  var issues=[];var cards=records.querySelectorAll('.record');
  cards.forEach(function(c,i){
   var modelSel=c.querySelector('.modelSelect'),modelVal=modelSel.value==='__custom'?c.querySelector('.modelCustom').value.trim():modelSel.value;
-  var sn=c.querySelector('.sn').value.trim(),station=c.querySelector('.station').value,errorSel=c.querySelector('.errorSelect'),error=errorSel.value==='__custom'?c.querySelector('.errorCustom').value.trim():errorSel.value;
+  var sn=c.querySelector('.sn').value.trim(),station=c.querySelector('.station').value,errorSel=c.querySelector('.errorSelect'),error=(c.querySelector('.errorCustom').value||'').replace(/\r?\n/g,' ').trim()||(errorSel.value&&errorSel.value!=='__custom'?errorSel.value:'');
   var rows=c.querySelectorAll('.stepRow');
   var defaultStation=c.dataset.platform==='gaur_bison'?'R_JTAG':'JTAG';
-  var hasAny=!!((modelVal&&modelVal!=='SALAMANDRA')||sn||c.querySelector('.stationCustom').value.trim()||station!==defaultStation||error||c.querySelector('.netNameText').value.trim()||c.querySelector('.subbinText').value.trim()||Array.from(rows).some(function(r){return r.querySelector('.stepSelect').value;}));
+  function rowHasContent(r){var v=r.querySelector('.stepSelect').value;return v==='custom'?!!r.querySelector('.stepCustom').value.trim():!!v;}
+  var hasAny=!!((modelVal&&modelVal!=='SALAMANDRA')||sn||c.querySelector('.stationCustom').value.trim()||station!==defaultStation||error||c.querySelector('.netNameText').value.trim()||c.querySelector('.subbinText').value.trim()||Array.from(rows).some(rowHasContent));
   if(!hasAny)return;
   var n=i+1;
   if(!modelVal)issues.push('資料 '+n+'：缺少型號');
   if(!sn)issues.push('資料 '+n+'：缺少 SN');
   if(!station)issues.push('資料 '+n+'：缺少 Station');
   if(!error)issues.push('資料 '+n+'：缺少 Error Code');
-  var filled=Array.from(rows).filter(function(r){return !!r.querySelector('.stepSelect').value;});
-  if(!filled.length)issues.push('資料 '+n+'：至少新增一個 Status');
+  var filled=Array.from(rows).filter(rowHasContent);
+  if(!filled.length)issues.push('資料 '+n+'：至少新增或填寫一個 Status');
   filled.forEach(function(r){
-   var v=r.querySelector('.stepSelect').value;if(v==='custom'){if(!r.querySelector('.stepCustom').value.trim())issues.push('資料 '+n+'：自訂 Status 尚未填寫');return;}
+   var v=r.querySelector('.stepSelect').value;if(v==='custom'){return;}
    var p=v.split('_'),it=statusGroups[+p[0]]&&statusGroups[+p[0]].items[+p[1]];if(!it)return;
    if(['replace_part','reassemble_part','assemble_part','handoff_part','assemble_handoff'].indexOf(it.result)>=0){
     var target=r.querySelector('.reTarget').value;
@@ -1797,10 +1803,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra / GAUR / BISON SN Report Generator · V134 · Created by Alex Sun</span>
+  <span>Salamandra / GAUR / BISON SN Report Generator · V135 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V135</strong><br>Status 步驟預設改為「自訂輸入 …」並直接顯示下方文字輸入框，不需先點下拉選單就能直接編輯（仍可隨時改選預設維修動作）；Error Code 下方輸入框改為常駐可編輯，選取任一 Error Code 後會自動帶入並開放直接手動修改。<br>
      <strong>V134</strong><br>整合 SALAMANDRA／GAUR／BISON 至同一頁面：最上方新增型號選單，選擇 GAUR（7 款）或 BISON（6 款）時自動切換為 GAUR／BISON Error Code 庫（R_JTAG 精簡顯示 item＋數字；R_FT 採雙層聯動選單並自動展開細項），輸出與一日報告支援 <code>(n)GAUR:SA004350</code> 格式與完整回填；JTAG 只顯示 NET NAME，FT 只顯示 SUB-BIN；內建 110+ 筆固定 SUB-BIN 依所選 Error Code 精準收斂 OCR 結果；全面移除不再使用的 RC 代碼欄位與邏輯；同步加入微信／大陸 Android 手機相容優化（原生 <code>&lt;label&gt;</code> 觸發選檔、<code>IndexedDB</code>＋<code>visibilitychange</code>／<code>pagehide</code> 雙重暫存、微信提示）。<br>
      <strong>V133</strong><br>修正框選畫面在拍到黑色螢幕邊框／桌面時被誤判成深色螢幕而整張反黑（黑底白字）的問題：全圖預覽改依畫面中央 60% 判斷明暗，正常保持白底黑字；並於增強工具列新增「🔄 反白」手動切換鈕，可一鍵切換白底黑字／黑底白字。<br>
      <strong>V132</strong><br>針對翻拍螢幕的 LCD 像素網格與底線漏字再優化：自動偵測螢幕格紋並在原解析度先做「去網格平滑＋背景白化」，再高品質放大，大幅提升 T／I／L 與底線（_）辨識率；NET NAME 空白自動還原為底線，多組投票優先保留底線版本；自動清除舊版殘留於本機清單的中文字（如「王」），排除目前輸入框自我干擾，並新增清單項目單筆刪除按鈕（×）。<br>
@@ -2683,9 +2690,9 @@ addRecord();
  function activeErrorForTarget(){
   var card=target&&target.closest?target.closest('.record'):null;
   if(!card)return '';
-  var es=card.querySelector('.errorSelect');if(!es)return '';
-  if(es.value==='__custom')return (card.querySelector('.errorCustom').value||'').trim();
-  return es.value||'';
+  var es=card.querySelector('.errorSelect'),ec=card.querySelector('.errorCustom');
+  var customErr=ec?(ec.value||'').replace(/\r?\n/g,' ').trim():'';
+  return customErr||(es&&es.value!=='__custom'?es.value:'')||'';
  }
  function allBuiltinSubbins(){
   var seen={},out=[],map=window.__SUBBIN_BY_ERROR||{};
