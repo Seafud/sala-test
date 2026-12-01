@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V131</title>
+<title>Salamandra SN Report Generator V132</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1181,10 +1181,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V131 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V132 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V132</strong><br>針對翻拍螢幕的 LCD 像素網格與底線漏字再優化：自動偵測螢幕格紋並在原解析度先做「去網格平滑＋背景白化」，再高品質放大，大幅提升 T／I／L 與底線（_）辨識率；NET NAME 空白自動還原為底線，多組投票優先保留底線版本；自動清除舊版殘留於本機清單的中文字（如「王」），排除目前輸入框自我干擾，並新增清單項目單筆刪除按鈕（×）。<br>
      <strong>V131</strong><br>修復手機 OCR 容易閃退／重載（crash）問題：辨識前先釋放原始高畫素照片、ObjectURL 與預覽畫布；限定手機裁切像素上限並保留正確長寬比；修正多筆資料重複 ID 導致狀態列與選檔失效；Tesseract 與 PaddleOCR 互斥載入且手機端辨識後自動釋放 WASM／ONNX 記憶體，PaddleOCR 在手機改用單執行緒 WASM 穩定模式並自動關閉框選視窗。<br>優化 OCR 文字辨識準確度：改用純像素影像增強（修復 iOS Safari 不支援 ctx.filter 問題）、自動偵測深色螢幕白字反白、局部自適應二值化抗反光、裁切自動加留白邊距（quiet zone）、依長寬比自動切換單行／多行辨識、自動去除誤框的 NET NAME／SUB-BIN 前綴；框選框支援四角微調與拖移，結果彈窗新增裁切預覽圖與一鍵「重新框選」。<br>
      <strong>V130</strong><br>OCR 限定英文／數字／常用符號，避免中文「王」等字混入 T1；框選區域先以高品質插值放大 2～3 倍，再送入 Tesseract／PaddleOCR；保留原始裁切解析度及影像增強模式。<br>
      <strong>V129</strong><br>修正 PaddleOCR 找不到 selectedCropCanvas 的錯誤；新增依照框選座標從原始照片裁切的函式，並將目前選取的影像增強模式套用到送入兩種本機 OCR 的裁切圖。<br>
@@ -1526,8 +1527,8 @@ addRecord();
   return worker;
  }
 
- /* Pure-JS pixel-level image enhancement (works reliably on all iOS Safari / Android / Desktop browsers;
-    never depends on ctx.filter which is unsupported or ignored on many mobile WebViews). */
+ /* Pure-JS pixel-level image enhancement with automatic LCD screen de-grid + background whitening.
+    Works identically on all iOS Safari / Android / Desktop browsers without relying on ctx.filter. */
  function computeHist(gray){
   var hist=new Uint32Array(256);
   for(var i=0;i<gray.length;i++)hist[gray[i]]++;
@@ -1556,13 +1557,57 @@ addRecord();
   var p90=histPercentile(allHist,gray.length,0.9);
   return bMed<115&&(p90-bMed)>30;
  }
- function stretchGrayInPlace(gray,loPct,hiPct){
+ function measureBgNoise(gray,w,h){
+  if(w<6||h<6)return 0;
+  var hist=computeHist(gray),p50=histPercentile(hist,gray.length,0.5);
+  var diffSum=0,diffCnt=0,stepY=h>240?2:1,stepX=w>400?2:1,y,x,idx,g0;
+  for(y=1;y<h-1;y+=stepY){
+   for(x=1;x<w-1;x+=stepX){
+    idx=y*w+x;g0=gray[idx];
+    if(g0>=p50-15){
+     diffSum+=Math.abs(g0-gray[idx-1])+Math.abs(g0-gray[idx-w]);
+     diffCnt+=2;
+    }
+   }
+  }
+  return diffCnt?diffSum/diffCnt:0;
+ }
+ function gaussianGrayU8(gray,w,h,sigma){
+  if(sigma<0.35)return gray;
+  var r=Math.max(1,Math.ceil(sigma*2.5)),k=new Float32Array(2*r+1),sum=0,i,x,y;
+  for(i=-r;i<=r;i++){k[i+r]=Math.exp(-i*i/(2*sigma*sigma));sum+=k[i+r];}
+  for(i=0;i<k.length;i++)k[i]/=sum;
+  var tmp=new Float32Array(gray.length),out=new Uint8Array(gray.length);
+  for(y=0;y<h;y++){
+   var row=y*w;
+   for(x=0;x<w;x++){
+    var a=0;
+    for(i=-r;i<=r;i++){var xx=x+i;xx=xx<0?0:(xx>=w?w-1:xx);a+=gray[row+xx]*k[i+r];}
+    tmp[row+x]=a;
+   }
+  }
+  for(y=0;y<h;y++){
+   var row2=y*w;
+   for(x=0;x<w;x++){
+    var b=0;
+    for(i=-r;i<=r;i++){var yy=y+i;yy=yy<0?0:(yy>=h?h-1:yy);b+=tmp[yy*w+x]*k[i+r];}
+    var v=Math.round(b);
+    out[row2+x]=v<0?0:(v>255?255:v);
+   }
+  }
+  return out;
+ }
+ function whitenBackgroundInPlace(gray,fgPct,bgPct,whiteFactor,gamma){
   var hist=computeHist(gray),n=gray.length;
-  var lo=histPercentile(hist,n,loPct),hi=histPercentile(hist,n,hiPct);
-  var rg=Math.max(1,hi-lo),lut=new Uint8Array(256);
-  for(var v=0;v<256;v++){
-   var q=Math.round((v-lo)*255/rg);
-   lut[v]=q<0?0:(q>255?255:q);
+  var fg=histPercentile(hist,n,fgPct),bg=histPercentile(hist,n,bgPct);
+  var whitePt=Math.max(fg+32,Math.round(bg*whiteFactor));
+  var blackPt=Math.min(fg+5,whitePt-24);
+  var rg=Math.max(1,whitePt-blackPt),lut=new Uint8Array(256),v,t;
+  for(v=0;v<256;v++){
+   t=(v-blackPt)/rg;
+   if(t<=0)lut[v]=0;
+   else if(t>=1)lut[v]=255;
+   else lut[v]=Math.round(Math.pow(t,gamma)*255);
   }
   for(var i=0;i<n;i++)gray[i]=lut[gray[i]];
  }
@@ -1618,13 +1663,21 @@ addRecord();
   var imgData=cx.getImageData(0,0,w,h),a=imgData.data,n=w*h,gray=new Uint8Array(n),i,j;
   for(i=0,j=0;j<n;i+=4,j++)gray[j]=(77*a[i]+150*a[i+1]+29*a[i+2])>>8;
   if(detectDarkBg(gray,w,h)){for(j=0;j<n;j++)gray[j]=255-gray[j];}
+  // Automatically detect and suppress LCD subpixel mesh/grid on camera photos (skip on clean screenshots).
+  var bgNoise=measureBgNoise(gray,w,h);
+  if(bgNoise>3.5){
+   var sigma=Math.min(1.25,Math.max(0.85,0.65+bgNoise*0.02));
+   if(h<42)sigma=Math.min(sigma,0.85);
+   gray=gaussianGrayU8(gray,w,h,sigma);
+  }
   if(mode==='gray'){
-   stretchGrayInPlace(gray,0.015,0.985);
+   whitenBackgroundInPlace(gray,0.015,0.72,0.92,1.0);
   }else if(mode==='contrast'){
-   stretchGrayInPlace(gray,0.025,0.975);
-   gray=unsharp3x3(gray,w,h,0.45);
+   whitenBackgroundInPlace(gray,0.015,0.65,0.87,1.08);
+   // Mild unsharp AFTER background is pure white (255) sharpens strokes without amplifying background grid.
+   if(bgNoise<=3.5)gray=unsharp3x3(gray,w,h,0.35);
   }else if(mode==='binary'){
-   stretchGrayInPlace(gray,0.015,0.985);
+   whitenBackgroundInPlace(gray,0.015,0.65,0.88,1.05);
    gray=adaptiveBinarize(gray,w,h);
   }
   for(i=0,j=0;j<n;i+=4,j++){a[i]=a[i+1]=a[i+2]=gray[j];a[i+3]=255;}
@@ -1837,7 +1890,8 @@ addRecord();
   if(shouldRelease)releaseCropMemory();
  }
 
- // Extract bounded, aspect-ratio-preserving crop canvas from sourceEl.
+ // Extract native-resolution crop (capped only if oversized) + compute target upscale factor.
+ // Running de-grid & background whitening on native camera pixels BEFORE upscaling removes LCD pixel mesh cleanly.
  function extractRawCrop(forPaddle){
   if(!sourceEl||!rect||rect.w<4||rect.h<4)throw new Error('請先框選要辨識的文字。');
   var sx=Math.max(0,Math.floor(rect.x/imgScale));
@@ -1845,33 +1899,37 @@ addRecord();
   var ex=Math.min(sourceW,Math.ceil((rect.x+rect.w)/imgScale));
   var ey=Math.min(sourceH,Math.ceil((rect.y+rect.h)/imgScale));
   var sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy);
-  var targetFactor=sh<45?3:(sh<95?2.2:(sh<160?1.5:1));
   var maxW=forPaddle?(isMobile?1100:1600):(isMobile?1400:2200);
   var maxH=forPaddle?(isMobile?640:960):(isMobile?700:1100);
   var maxPx=forPaddle?(isMobile?550000:1200000):(isMobile?750000:1800000);
-  var scale=Math.min(targetFactor,maxW/sw,maxH/sh,Math.sqrt(maxPx/(sw*sh)));
-  var dstW=Math.max(1,Math.round(sw*scale)),dstH=Math.max(1,Math.round(sh*scale));
-  var rawRgb=document.createElement('canvas');rawRgb.width=dstW;rawRgb.height=dstH;
+  var nativeCap=Math.min(1,maxW/sw,maxH/sh,Math.sqrt(maxPx/(sw*sh)));
+  var nw=Math.max(1,Math.round(sw*nativeCap)),nh=Math.max(1,Math.round(sh*nativeCap));
+  var targetFactor=nh<48?2.8:(nh<96?2.2:(nh<160?1.5:1));
+  var upScale=Math.min(targetFactor,maxW/nw,maxH/nh,Math.sqrt(maxPx/(nw*nh)));
+  var rawRgb=document.createElement('canvas');rawRgb.width=nw;rawRgb.height=nh;
   var rc=rawRgb.getContext('2d',{willReadFrequently:true});
   rc.imageSmoothingEnabled=true;rc.imageSmoothingQuality='high';
-  rc.drawImage(sourceEl,sx,sy,sw,sh,0,0,dstW,dstH);
-  return {rawRgb:rawRgb,aspect:sw/sh};
+  rc.drawImage(sourceEl,sx,sy,sw,sh,0,0,nw,nh);
+  return {rawRgb:rawRgb,upScale:Math.max(1,upScale),aspect:sw/sh};
  }
 
- // Build enhanced OCR canvas with quiet-zone padding so edge characters aren't clipped.
- function buildOcrCanvas(rawRgb,mode,forPaddle){
-  var w=rawRgb.width,h=rawRgb.height;
-  var inner=document.createElement('canvas');inner.width=w;inner.height=h;
+ // Enhance on native crop first (removes LCD pixel grid cleanly), then high-quality upscale + quiet-zone padding.
+ function buildOcrCanvas(rawRgb,mode,forPaddle,upScale){
+  var nw=rawRgb.width,nh=rawRgb.height;
+  var inner=document.createElement('canvas');inner.width=nw;inner.height=nh;
   inner.getContext('2d',{willReadFrequently:true}).drawImage(rawRgb,0,0);
   applyEnhanceToCanvas(inner,mode);
+  var sc=Math.max(1,upScale||1);
+  var dw=Math.max(1,Math.round(nw*sc)),dh=Math.max(1,Math.round(nh*sc));
   var pad=forPaddle
-   ?Math.max(24,Math.min(48,Math.round(Math.min(w,h)*0.2)))
-   :Math.max(16,Math.min(32,Math.round(Math.min(w,h)*0.14)));
-  var out=document.createElement('canvas');out.width=w+pad*2;out.height=h+pad*2;
+   ?Math.max(24,Math.min(48,Math.round(Math.min(dw,dh)*0.2)))
+   :Math.max(16,Math.min(32,Math.round(Math.min(dw,dh)*0.14)));
+  var out=document.createElement('canvas');out.width=dw+pad*2;out.height=dh+pad*2;
   var ox=out.getContext('2d',{willReadFrequently:true});
   ox.fillStyle=(mode&&mode!=='original')?'#ffffff':sampleBorderColor(inner);
   ox.fillRect(0,0,out.width,out.height);
-  ox.drawImage(inner,pad,pad);
+  ox.imageSmoothingEnabled=true;ox.imageSmoothingQuality='high';
+  ox.drawImage(inner,0,0,nw,nh,pad,pad,dw,dh);
   releaseCanvas(inner);
   return out;
  }
@@ -1910,7 +1968,12 @@ addRecord();
   }).filter(Boolean).join(' ').replace(/\s{2,}/g,' ');
   var cleaned=englishOnly(stripFieldPrefix(joined,fieldKey));
   if(fieldKey==='netNameText'){
-   cleaned=cleaned.replace(/\s+/g,'').replace(/^[.,:;]+|[.,:;]+$/g,'');
+   cleaned=cleaned
+    .replace(/\s*_\s*/g,'_')
+    .replace(/\s*-\s*/g,'-')
+    .replace(/\s+/g,'_')
+    .replace(/_{2,}/g,'_')
+    .replace(/^[.,:;]+|[.,:;]+$/g,'');
   }else{
    cleaned=repairSpaces(cleaned);
   }
@@ -1948,18 +2011,42 @@ addRecord();
  function wdist(a,b){a=a.toUpperCase();b=b.toUpperCase();var m=a.length,n=b.length,p=[],c,i,j;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){c=[i];for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+subCost(a[i-1],b[j-1]));p=c;}return p[n];}
  window.__ocrWdist=wdist;
  var SKIP_KNOWN=/^(自訂輸入|NA|N\/A)$/i;
+ function isCleanAscii(v){return !!v&&/^[\x20-\x7E]+$/.test(v);}
+ function purgePollutedKnown(){
+  ['netNameText','subbinText'].forEach(function(f){
+   try{
+    var raw=localStorage.getItem('salamandra-known-'+f);if(!raw)return;
+    var arr=JSON.parse(raw);if(!Array.isArray(arr))return;
+    var clean=arr.map(function(x){return String(x||'').trim().replace(/\s+/g,' ');}).filter(function(x){return x&&!SKIP_KNOWN.test(x)&&isCleanAscii(x);});
+    if(clean.length!==arr.length)localStorage.setItem('salamandra-known-'+f,JSON.stringify(clean.slice(-300)));
+   }catch(e){}
+  });
+ }
+ purgePollutedKnown();
+ function builtinSetFor(field){
+  var dl=document.getElementById(field==='netNameText'?'netNameOptions':'subbinOptions'),set={};
+  if(dl)Array.prototype.forEach.call(dl.options,function(o){var v=String(o.value||'').trim().replace(/\s+/g,' ');if(v&&!SKIP_KNOWN.test(v)&&isCleanAscii(v))set[v.toUpperCase()]=1;});
+  return set;
+ }
+ function removeKnownItem(field,value){
+  try{
+   var cur=JSON.parse(localStorage.getItem('salamandra-known-'+field)||'[]');
+   var next=cur.filter(function(x){return String(x||'').trim().toUpperCase()!==String(value||'').trim().toUpperCase();});
+   localStorage.setItem('salamandra-known-'+field,JSON.stringify(next));
+  }catch(e){}
+ }
  function knownFor(field){
   var dl=document.getElementById(field==='netNameText'?'netNameOptions':'subbinOptions'),seen={},out=[];
-  function add(v){v=String(v||'').trim().replace(/\s+/g,' ');if(!v||SKIP_KNOWN.test(v)||seen[v.toUpperCase()])return;seen[v.toUpperCase()]=1;out.push(v);}
+  function add(v){v=String(v||'').trim().replace(/\s+/g,' ');if(!v||SKIP_KNOWN.test(v)||!isCleanAscii(v)||seen[v.toUpperCase()])return;seen[v.toUpperCase()]=1;out.push(v);}
   if(dl)Array.prototype.forEach.call(dl.options,function(o){add(o.value);});
   try{JSON.parse(localStorage.getItem('salamandra-known-'+field)||'[]').forEach(add);}catch(e){}
-  document.querySelectorAll('.'+field).forEach(function(i){add(i.value);});
+  document.querySelectorAll('.'+field).forEach(function(i){if(i!==target)add(i.value);});
   return out;
  }
  function rememberKnown(){
   ['netNameText','subbinText'].forEach(function(f){try{
-   var cur=JSON.parse(localStorage.getItem('salamandra-known-'+f)||'[]');
-   document.querySelectorAll('.'+f).forEach(function(i){var v=i.value.trim().replace(/\s+/g,' ');if(v&&!SKIP_KNOWN.test(v)&&cur.indexOf(v)<0)cur.push(v);});
+   var cur=JSON.parse(localStorage.getItem('salamandra-known-'+f)||'[]').filter(isCleanAscii);
+   document.querySelectorAll('.'+f).forEach(function(i){var v=i.value.trim().replace(/\s+/g,' ');if(v&&!SKIP_KNOWN.test(v)&&isCleanAscii(v)&&cur.indexOf(v)<0)cur.push(v);});
    localStorage.setItem('salamandra-known-'+f,JSON.stringify(cur.slice(-300)));
   }catch(e){}});
  }
@@ -1993,7 +2080,7 @@ addRecord();
  function makePick(){
   var m=document.getElementById('ocrPickModal');if(m)return m;
   var st=document.createElement('style');
-  st.textContent='#ocrPickModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center}#ocrPickModal .sheet{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrPickModal h3{margin:0 0 4px;font-size:16px}#ocrPickModal .sub{font-size:12px;color:#9ca3af;margin-bottom:8px}#ocrPickModal .thumbWrap{margin:6px 0 10px;padding:6px;background:#111827;border:1px solid #374151;border-radius:9px;text-align:center;display:none}#ocrPickModal .thumbWrap img{max-width:100%;max-height:110px;object-fit:contain;display:inline-block;border-radius:4px}#ocrPickModal .cand{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border:1px solid #4b5563;border-radius:10px;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#ocrPickModal .cand.best{border-color:#20e0a0;background:#0f2a22}#ocrPickModal .cand small{display:block;font:11px system-ui;color:#9ca3af;margin-top:3px}#ocrPickModal input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace}#ocrPickModal .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ocrPickModal .row button{flex:1;min-width:90px;border:0;border-radius:9px;padding:11px;font-weight:650;background:#374151;color:#e5e7eb}#ocrPickModal .row .go{background:#2878d0;color:#fff}';
+  st.textContent='#ocrPickModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center}#ocrPickModal .sheet{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrPickModal h3{margin:0 0 4px;font-size:16px}#ocrPickModal .sub{font-size:12px;color:#9ca3af;margin-bottom:8px}#ocrPickModal .thumbWrap{margin:6px 0 10px;padding:6px;background:#111827;border:1px solid #374151;border-radius:9px;text-align:center;display:none}#ocrPickModal .thumbWrap img{max-width:100%;max-height:110px;object-fit:contain;display:inline-block;border-radius:4px}#ocrPickModal .candRow{display:flex;gap:6px;align-items:stretch;margin:6px 0}#ocrPickModal .cand{display:block;flex:1;min-width:0;text-align:left;padding:11px 12px;border:1px solid #4b5563;border-radius:10px;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#ocrPickModal .cand.best{border-color:#20e0a0;background:#0f2a22}#ocrPickModal .cand small{display:block;font:11px system-ui;color:#9ca3af;margin-top:3px}#ocrPickModal .candDel{flex:0 0 38px;border:1px solid #4b5563;border-radius:10px;background:#2b1d20;color:#fca5a5;font-size:15px;font-weight:700;padding:0}#ocrPickModal input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace}#ocrPickModal .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ocrPickModal .row button{flex:1;min-width:90px;border:0;border-radius:9px;padding:11px;font-weight:650;background:#374151;color:#e5e7eb}#ocrPickModal .row .go{background:#2878d0;color:#fff}';
   document.head.appendChild(st);
   m=document.createElement('div');m.id='ocrPickModal';
   m.innerHTML='<div class="sheet"><h3 id="ocrPickTitle"></h3><div class="thumbWrap" id="ocrPickThumbWrap"><img id="ocrPickThumb" alt="裁切預覽"></div><div class="sub" id="ocrPickSub"></div><div id="ocrPickList"></div><div class="sub" style="margin-top:10px">對照上方裁切圖核對／修改 OCR 原文：</div><input id="ocrPickInput"><div class="row"><button type="button" id="ocrPickCancel">取消</button><button type="button" id="ocrPickRecrop" style="display:none">🔄 重新框選</button><button type="button" class="go" id="ocrPickGo">填入上方文字</button></div></div>';
@@ -2020,16 +2107,24 @@ addRecord();
   document.getElementById('ocrPickTitle').textContent=label+' 辨識結果'+(conf>0?'（信心 '+Math.round(conf)+'%）':'');
   var tw=document.getElementById('ocrPickThumbWrap'),th=document.getElementById('ocrPickThumb');
   if(thumbUrl){th.src=thumbUrl;tw.style.display='block';}else{th.src='';tw.style.display='none';}
-  document.getElementById('ocrPickSub').textContent=ranks.length?'已對照已知清單，最接近的項目如下（點選即可填入）：':'清單中沒有相近項目，請對照上方裁切圖核對 OCR 原文後填入。';
+  document.getElementById('ocrPickSub').textContent=ranks.length?'已對照已知清單，最接近的項目如下（點選即可填入；右側 × 可刪除誤存的紀錄）：':'清單中沒有相近項目，請對照上方裁切圖核對 OCR 原文後填入。';
   list.innerHTML='';
+  var builtins=builtinSetFor(field);
   ranks.forEach(function(r,idx){
+   var row=document.createElement('div');row.className='candRow';
    var b=document.createElement('button');b.type='button';
    var best=idx===0&&r.ratio<=0.25&&(!ranks[1]||ranks[1].ratio-r.ratio>=0.08);
    b.className='cand'+(best?' best':'');
    b.textContent=r.text;
    var sm=document.createElement('small');sm.textContent=(best?'最可能　':'')+'相似度 '+Math.round((1-r.ratio)*100)+'%';b.appendChild(sm);
    b.onclick=function(){fillTarget(r.text,'（已對照清單）');};
-   list.appendChild(b);
+   row.appendChild(b);
+   if(!builtins[r.text.toUpperCase()]){
+    var del=document.createElement('button');del.type='button';del.className='candDel';del.textContent='×';del.title='從本機記憶清單刪除此項目';
+    del.onclick=function(){removeKnownItem(field,r.text);row.remove();};
+    row.appendChild(del);
+   }
+   list.appendChild(row);
   });
   var inp=document.getElementById('ocrPickInput');inp.value=ocrText;
   var recropBtn=document.getElementById('ocrPickRecrop');if(recropBtn)recropBtn.style.display=lastOcrFile?'inline-block':'none';
@@ -2096,12 +2191,12 @@ addRecord();
   try{
    say('正在裁切並釋放照片記憶體…',true);
    pkg=extractRawCrop(true);
-   padded=buildOcrCanvas(pkg.rawRgb,enhanceMode,true);
+   padded=buildOcrCanvas(pkg.rawRgb,enhanceMode,true,pkg.upScale);
    thumbUrl=makeThumbDataUrl(padded);
    primaryBlob=await canvasToBlob(padded,'image/png');
    releaseCanvas(padded);padded=null;
    if(enhanceMode!=='original'){
-    padOrig=buildOcrCanvas(pkg.rawRgb,'original',true);
+    padOrig=buildOcrCanvas(pkg.rawRgb,'original',true,pkg.upScale);
     fallbackBlob=await canvasToBlob(padOrig,'image/jpeg',0.92);
     releaseCanvas(padOrig);padOrig=null;
    }
@@ -2150,7 +2245,7 @@ addRecord();
   try{
    say('正在裁切並增強影像…',true);
    pkg=extractRawCrop(false);
-   firstCv=buildOcrCanvas(pkg.rawRgb,enhanceMode,false);
+   firstCv=buildOcrCanvas(pkg.rawRgb,enhanceMode,false,pkg.upScale);
    thumbUrl=makeThumbDataUrl(firstCv);
    // Release 12MP-48MP original photo & preview canvases BEFORE loading Tesseract WASM!
    closeModal(true);
@@ -2191,23 +2286,28 @@ addRecord();
    var topKnown=p1.t?rankKnown(p1.t,fieldKey)[0]:null;
    var strongFirst=p1.t.length>=4&&(p1.c>=(isMobile?86:90)||(p1.c>=80&&topKnown&&topKnown.ratio<=0.12));
    if(!strongFirst){
-    var cv2=buildOcrCanvas(pkg.rawRgb,altMode,false);
+    var cv2=buildOcrCanvas(pkg.rawRgb,altMode,false,pkg.upScale);
     await runPass(altMode==='binary'?'自適應二值化':'高對比備援',cv2,primaryPsm);
    }
    if(bestConf<72||!cands.length){
-    var blurBase=buildOcrCanvas(pkg.rawRgb,'gray',false);
+    var blurBase=buildOcrCanvas(pkg.rawRgb,'gray',false,pkg.upScale);
     var cv3=prepVariant(blurBase,0.6,true);
     releaseCanvas(blurBase);
     await runPass('去摩爾紋＋切換排版',cv3,altPsm);
    }
 
-   // Vote: most frequent text wins; ties prefer spaced version (for SUB-BIN) then higher confidence.
-   var cnt={};function ck(t){return t.replace(/\s+/g,'').toUpperCase();}
+   // Vote: most frequent text wins; ties prefer underscores (NET NAME) or spaces (SUB-BIN) then higher confidence.
+   var cnt={};
+   function ck(t){return (fieldKey==='netNameText'?t.replace(/[_\s]+/g,''):t.replace(/\s+/g,'')).toUpperCase();}
    cands.forEach(function(x){var k=ck(x.t);cnt[k]=(cnt[k]||0)+1;});
    var top=0;Object.keys(cnt).forEach(function(k){if(cnt[k]>top)top=cnt[k];});
    var pool=cands.filter(function(x){return cnt[ck(x.t)]===top;}).sort(function(a,b){
+    if(fieldKey==='netNameText'){
+     var ua=(a.t.match(/_/g)||[]).length,ub=(b.t.match(/_/g)||[]).length;
+     return (ub-ua)||(b.c-a.c);
+    }
     var sa=(a.t.match(/ /g)||[]).length,sb=(b.t.match(/ /g)||[]).length;
-    return (fieldKey==='subbinText'?sb-sa:0)||b.c-a.c;
+    return (sb-sa)||(b.c-a.c);
    });
    var candidate=pool.length?pool[0].t:'';
    var merged={};
