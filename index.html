@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V130</title>
+<title>Salamandra SN Report Generator V131</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -83,7 +83,8 @@ button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650
 
 .snInputRow{display:flex;gap:8px;align-items:stretch}
 .ocrInputRow{display:flex;gap:7px;align-items:stretch}.ocrInputRow input{min-width:0;flex:1}.ocrBtn{flex:0 0 auto;background:#2563a6;color:#fff;padding:0 12px;white-space:nowrap;font-size:13px}.ocrNote{font-size:11px;color:#64748b;margin-top:4px}
-#ocrStatus{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;background:#eef5ff;color:#23466e;font-size:13px;line-height:1.45} :root.dark #ocrStatus{background:#172b43;color:#c7ddff}
+.ocrStatus{display:none;margin-top:8px;padding:9px 11px;border-radius:8px;background:#eef5ff;color:#23466e;font-size:13px;line-height:1.45;word-break:break-word} :root.dark .ocrStatus{background:#172b43;color:#c7ddff}
+#ocrToast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100002;display:none;max-width:min(92vw,520px);padding:10px 14px;border-radius:10px;background:#1e3a5f;color:#fff;font-size:13px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);text-align:center}
 .snInputRow .sn{min-width:0;flex:1}
 .scanQrBtn{flex:0 0 auto;border:0;border-radius:9px;padding:0 14px;background:#2563a6;color:#fff;font-weight:650;font-size:14px;white-space:nowrap}
 .scanQrBtn:active{opacity:.8}
@@ -315,6 +316,9 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 <input type="file" id="qrShot" accept="image/*" capture="environment" style="display:none">
 </div>
 </div>
+<input type="file" id="ocrFile" accept="image/*" capture="environment" style="display:none">
+<input type="file" id="ocrFileLib" accept="image/*" style="display:none">
+<div id="ocrToast" role="status" aria-live="polite"></div>
 <div id="recordTemplate" style="display:none">
 <section class="card record">
 <div class="cardhead"><h2>資料 <span class="num"></span></h2><button class="danger remove" type="button">刪除此筆</button></div>
@@ -427,9 +431,7 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 </div>
 <div class="full"><label>NET NAME</label><div class="ocrInputRow"><input class="netNameText" list="netNameOptions" placeholder="選擇常用 NET NAME，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="netNameText">📷 OCR</button></div></div>
 <div class="full"><label>SUB-BIN</label><div class="ocrInputRow"><input class="subbinText" list="subbinOptions" placeholder="選擇常用 SUB-BIN，或直接輸入新項目"><button type="button" class="ocrBtn" data-ocr-target="subbinText">📷 OCR</button></div><div class="ocrNote">拍攝或選擇照片後，請只框選 NET NAME／SUB-BIN 的值；保留原始細節辨識，結果需人工確認。</div></div>
-<div id="ocrStatus" role="status" aria-live="polite"></div>
-<input type="file" id="ocrFile" accept="image/*" capture="environment" style="display:none">
-<input type="file" id="ocrFileLib" accept="image/*" style="display:none">
+<div class="full ocrStatus" role="status" aria-live="polite"></div>
 <div class="full rcSection" style="display:none"><label>RC 清號代碼</label>
 <select class="rcCode">
 <option value="">不選擇 RC</option>
@@ -1179,10 +1181,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V130 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V131 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V131</strong><br>修復手機 OCR 容易閃退／重載（crash）問題：辨識前先釋放原始高畫素照片、ObjectURL 與預覽畫布；限定手機裁切像素上限並保留正確長寬比；修正多筆資料重複 ID 導致狀態列與選檔失效；Tesseract 與 PaddleOCR 互斥載入且手機端辨識後自動釋放 WASM／ONNX 記憶體，PaddleOCR 在手機改用單執行緒 WASM 穩定模式並自動關閉框選視窗。<br>優化 OCR 文字辨識準確度：改用純像素影像增強（修復 iOS Safari 不支援 ctx.filter 問題）、自動偵測深色螢幕白字反白、局部自適應二值化抗反光、裁切自動加留白邊距（quiet zone）、依長寬比自動切換單行／多行辨識、自動去除誤框的 NET NAME／SUB-BIN 前綴；框選框支援四角微調與拖移，結果彈窗新增裁切預覽圖與一鍵「重新框選」。<br>
      <strong>V130</strong><br>OCR 限定英文／數字／常用符號，避免中文「王」等字混入 T1；框選區域先以高品質插值放大 2～3 倍，再送入 Tesseract／PaddleOCR；保留原始裁切解析度及影像增強模式。<br>
      <strong>V129</strong><br>修正 PaddleOCR 找不到 selectedCropCanvas 的錯誤；新增依照框選座標從原始照片裁切的函式，並將目前選取的影像增強模式套用到送入兩種本機 OCR 的裁切圖。<br>
      <strong>V128</strong><br>新增本機影像增強模式：原圖、灰階增強、高對比、二值化；PaddleOCR 與 Tesseract 均使用所選模式，裁切仍取原始解析度，並改善選取預覽顯示。<br>
@@ -1420,50 +1423,355 @@ addRecord();
 </script>
 
 <script>
-/* V126: local-only OCR comparison: Tesseract.js + PaddleOCR.js. */
+/* V131: mobile-safe local-only OCR (Tesseract.js + PaddleOCR.js) with pixel-level enhancement,
+   auto dark-screen inversion, quiet-zone padding, adaptive PSM, and strict mobile memory cleanup. */
 (function(){
- var file=document.getElementById('ocrFile'),status=document.getElementById('ocrStatus'),target=null,worker=null,loading=null;
- var modal=null,canvas=null,ctx=null,img=null,dragging=false,startPt=null,rect=null,enhanceMode='contrast';
- function say(t){status.style.display='block';status.textContent=t;}
+ var file=document.getElementById('ocrFile'),lib=document.getElementById('ocrFileLib'),toast=document.getElementById('ocrToast');
+ var isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var target=null,worker=null,loading=null,ocrBusy=false;
+ var modal=null,canvas=null,ctx=null,enhanceMode='contrast';
+ var sourceEl=null,sourceW=0,sourceH=0,currentObjUrl=null,lastOcrFile=null;
+ var previewRaw=null,previewEnhanced=null,imgScale=1;
+ var rect=null,dragMode=null,startPt=null,origRect=null;
+ var paddleModulePromise=null,paddleEnginePromise=null;
+
+ function releaseCanvas(cv){
+  if(!cv)return;
+  try{cv.width=0;cv.height=0;}catch(e){}
+ }
+ function revokeCurrentUrl(){
+  if(currentObjUrl){try{URL.revokeObjectURL(currentObjUrl);}catch(e){}currentObjUrl=null;}
+ }
+ function releaseCropMemory(){
+  revokeCurrentUrl();
+  if(sourceEl){
+   if(sourceEl.tagName==='IMG'){try{sourceEl.onload=null;sourceEl.onerror=null;sourceEl.src='';}catch(e){}}
+   else releaseCanvas(sourceEl);
+   sourceEl=null;
+  }
+  sourceW=0;sourceH=0;
+  releaseCanvas(previewRaw);previewRaw=null;
+  releaseCanvas(previewEnhanced);previewEnhanced=null;
+  if(canvas)releaseCanvas(canvas);
+ }
+ function activeStatusEl(tEl){
+  var el=tEl||target;
+  var card=el&&el.closest?el.closest('.record'):null;
+  return (card&&card.querySelector('.ocrStatus'))||document.querySelector('.record .ocrStatus');
+ }
+ var toastTimer=null;
+ function say(t,showToast){
+  var st=activeStatusEl();
+  if(st){st.style.display='block';st.textContent=t;}
+  if(toast){
+   clearTimeout(toastTimer);
+   if(showToast){
+    toast.textContent=t;toast.style.display='block';
+    if(!ocrBusy)toastTimer=setTimeout(function(){if(!ocrBusy)toast.style.display='none';},2800);
+   }else if(!ocrBusy){toast.style.display='none';}
+  }
+ }
+ function hideToast(){clearTimeout(toastTimer);if(toast)toast.style.display='none';}
+
+ var TESS_URLS=[
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js'
+ ];
+ function loadScript(u){
+  return new Promise(function(resolve){
+   var sc=document.createElement('script');sc.src=u;
+   sc.onload=function(){resolve(!!window.Tesseract);};
+   sc.onerror=function(){resolve(false);};
+   document.head.appendChild(sc);
+  });
+ }
  function loadEngine(){
   if(window.Tesseract)return Promise.resolve(true);
   if(loading)return loading;
-  loading=new Promise(function(resolve){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=function(){resolve(!!window.Tesseract);};sc.onerror=function(){resolve(false);};document.head.appendChild(sc);});
+  loading=(async function(){
+   for(var i=0;i<TESS_URLS.length;i++){if(await loadScript(TESS_URLS[i]))return true;}
+   return !!window.Tesseract;
+  })().then(function(ok){if(!ok)loading=null;return ok;});
   return loading;
  }
+ async function releaseTesseractWorker(){
+  var w=worker;worker=null;
+  if(w){try{await w.terminate();}catch(e){}}
+ }
+ async function releasePaddleEngine(){
+  var p=paddleEnginePromise;paddleEnginePromise=null;
+  if(p){
+   try{
+    var eng=await p;
+    if(eng&&typeof eng.dispose==='function')await eng.dispose();
+   }catch(e){}
+  }
+ }
+ window.addEventListener('pagehide',function(){
+  releaseCropMemory();
+  releaseTesseractWorker();
+  releasePaddleEngine();
+ });
+
  async function getWorker(){
   if(worker)return worker;
-  if(!await loadEngine())throw new Error('OCR 引擎載入失敗，請確認網路可連線至 jsDelivr。');
-  say('正在載入英文 OCR 模型（首次使用需要網路，請稍候）…');
-  worker=await Tesseract.createWorker('eng',1,{logger:function(m){if(m.status==='recognizing text')say('正在辨識框選區域… '+Math.round((m.progress||0)*100)+'%');}});
+  if(!await loadEngine())throw new Error('OCR 引擎載入失敗，請確認網路可連線至 jsDelivr／unpkg。');
+  say('正在載入英文 OCR 模型（首次使用需要網路，請稍候）…',true);
+  worker=await Tesseract.createWorker('eng',1,{
+   logger:function(m){
+    if(m&&m.status==='recognizing text')say('Tesseract 辨識中… '+Math.round((m.progress||0)*100)+'%',true);
+   }
+  });
   return worker;
  }
+
+ /* Pure-JS pixel-level image enhancement (works reliably on all iOS Safari / Android / Desktop browsers;
+    never depends on ctx.filter which is unsupported or ignored on many mobile WebViews). */
+ function computeHist(gray){
+  var hist=new Uint32Array(256);
+  for(var i=0;i<gray.length;i++)hist[gray[i]]++;
+  return hist;
+ }
+ function histPercentile(hist,total,pct){
+  var targetCnt=Math.floor(total*pct),acc=0;
+  for(var i=0;i<256;i++){acc+=hist[i];if(acc>=targetCnt)return i;}
+  return 255;
+ }
+ function detectDarkBg(gray,w,h){
+  var borderHist=new Uint32Array(256),bCount=0,x,y,rowOff;
+  var bw=Math.max(1,Math.min(2,Math.floor(w/8))),bh=Math.max(1,Math.min(2,Math.floor(h/8)));
+  for(y=0;y<bh;y++){
+   rowOff=y*w;
+   for(x=0;x<w;x++){borderHist[gray[rowOff+x]]++;bCount++;}
+   rowOff=(h-1-y)*w;
+   for(x=0;x<w;x++){borderHist[gray[rowOff+x]]++;bCount++;}
+  }
+  for(y=bh;y<h-bh;y++){
+   rowOff=y*w;
+   for(x=0;x<bw;x++){borderHist[gray[rowOff+x]]++;borderHist[gray[rowOff+w-1-x]]++;bCount+=2;}
+  }
+  var bMed=histPercentile(borderHist,bCount,0.5);
+  var allHist=computeHist(gray);
+  var p90=histPercentile(allHist,gray.length,0.9);
+  return bMed<115&&(p90-bMed)>30;
+ }
+ function stretchGrayInPlace(gray,loPct,hiPct){
+  var hist=computeHist(gray),n=gray.length;
+  var lo=histPercentile(hist,n,loPct),hi=histPercentile(hist,n,hiPct);
+  var rg=Math.max(1,hi-lo),lut=new Uint8Array(256);
+  for(var v=0;v<256;v++){
+   var q=Math.round((v-lo)*255/rg);
+   lut[v]=q<0?0:(q>255?255:q);
+  }
+  for(var i=0;i<n;i++)gray[i]=lut[gray[i]];
+ }
+ function unsharp3x3(gray,w,h,amount){
+  var out=new Uint8Array(gray.length),y,x,idx,sum,avg,v;
+  for(y=0;y<h;y++){
+   var y0=y>0?y-1:0,y1=y<h-1?y+1:h-1;
+   for(x=0;x<w;x++){
+    var x0=x>0?x-1:0,x1=x<w-1?x+1:w-1;
+    idx=y*w+x;
+    sum=gray[y0*w+x0]+gray[y0*w+x]+gray[y0*w+x1]
+       +gray[y*w+x0]+gray[idx]+gray[y*w+x1]
+       +gray[y1*w+x0]+gray[y1*w+x]+gray[y1*w+x1];
+    avg=sum/9;
+    v=Math.round(gray[idx]+amount*(gray[idx]-avg));
+    out[idx]=v<0?0:(v>255?255:v);
+   }
+  }
+  return out;
+ }
+ function adaptiveBinarize(gray,w,h){
+  var hist=computeHist(gray),n=gray.length;
+  var bgRef=histPercentile(hist,n,0.75);
+  var darkAnchor=Math.min(Math.round(bgRef*0.52),88);
+  var stride=w+1,integ=new Uint32Array(stride*(h+1)),x,y,rowSum,idx;
+  for(y=0;y<h;y++){
+   rowSum=0;
+   var srcRow=y*w,curRow=(y+1)*stride,prevRow=y*stride;
+   for(x=0;x<w;x++){
+    rowSum+=gray[srcRow+x];
+    integ[curRow+x+1]=integ[prevRow+x+1]+rowSum;
+   }
+  }
+  var r=Math.max(8,Math.min(26,Math.round(Math.min(w,h)*0.12)));
+  var out=new Uint8Array(n);
+  for(y=0;y<h;y++){
+   var y1=Math.max(0,y-r),y2=Math.min(h-1,y+r);
+   var r1=y1*stride,r2=(y2+1)*stride;
+   for(x=0;x<w;x++){
+    var x1=Math.max(0,x-r),x2=Math.min(w-1,x+r);
+    var cnt=(x2-x1+1)*(y2-y1+1);
+    var boxSum=integ[r2+x2+1]-integ[r1+x2+1]-integ[r2+x1]+integ[r1+x1];
+    idx=y*w+x;
+    var v=gray[idx],mean=boxSum/cnt;
+    out[idx]=((v<mean*0.89&&v<bgRef-14)||v<darkAnchor)?0:255;
+   }
+  }
+  return out;
+ }
+ function applyEnhanceToCanvas(cv,mode){
+  if(!mode||mode==='original')return cv;
+  var w=cv.width,h=cv.height,cx=cv.getContext('2d',{willReadFrequently:true});
+  var imgData=cx.getImageData(0,0,w,h),a=imgData.data,n=w*h,gray=new Uint8Array(n),i,j;
+  for(i=0,j=0;j<n;i+=4,j++)gray[j]=(77*a[i]+150*a[i+1]+29*a[i+2])>>8;
+  if(detectDarkBg(gray,w,h)){for(j=0;j<n;j++)gray[j]=255-gray[j];}
+  if(mode==='gray'){
+   stretchGrayInPlace(gray,0.015,0.985);
+  }else if(mode==='contrast'){
+   stretchGrayInPlace(gray,0.025,0.975);
+   gray=unsharp3x3(gray,w,h,0.45);
+  }else if(mode==='binary'){
+   stretchGrayInPlace(gray,0.015,0.985);
+   gray=adaptiveBinarize(gray,w,h);
+  }
+  for(i=0,j=0;j<n;i+=4,j++){a[i]=a[i+1]=a[i+2]=gray[j];a[i+3]=255;}
+  cx.putImageData(imgData,0,0);
+  return cv;
+ }
+ function sampleBorderColor(cv){
+  var w=cv.width,h=cv.height,cx=cv.getContext('2d',{willReadFrequently:true});
+  var d=cx.getImageData(0,0,w,h).data,rs=[],gs=[],bs=[],x,y,idx;
+  var stepX=Math.max(1,Math.floor(w/32)),stepY=Math.max(1,Math.floor(h/32));
+  for(x=0;x<w;x+=stepX){
+   idx=x*4;rs.push(d[idx]);gs.push(d[idx+1]);bs.push(d[idx+2]);
+   idx=((h-1)*w+x)*4;rs.push(d[idx]);gs.push(d[idx+1]);bs.push(d[idx+2]);
+  }
+  for(y=0;y<h;y+=stepY){
+   idx=(y*w)*4;rs.push(d[idx]);gs.push(d[idx+1]);bs.push(d[idx+2]);
+   idx=(y*w+w-1)*4;rs.push(d[idx]);gs.push(d[idx+1]);bs.push(d[idx+2]);
+  }
+  function med(arr){arr.sort(function(p,q){return p-q;});return arr.length?arr[arr.length>>1]:255;}
+  return 'rgb('+med(rs)+','+med(gs)+','+med(bs)+')';
+ }
+
+ function rebuildPreviewEnhanced(){
+  if(!previewRaw)return;
+  if(!previewEnhanced)previewEnhanced=document.createElement('canvas');
+  previewEnhanced.width=previewRaw.width;previewEnhanced.height=previewRaw.height;
+  var ex=previewEnhanced.getContext('2d',{willReadFrequently:true});
+  ex.drawImage(previewRaw,0,0);
+  applyEnhanceToCanvas(previewEnhanced,enhanceMode);
+ }
+
  function makeModal(){
   if(modal)return;
-  var style=document.createElement('style');style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.88);display:none;flex-direction:column;padding:12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222}#ocrCropModal .ocrCropActions{display:flex;gap:8px;margin-top:12px}#ocrCropModal button{border:0;border-radius:8px;padding:12px 14px;font-size:14px;font-weight:600}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#444;color:white}';document.head.appendChild(style);
-  modal=document.createElement('div');modal.id='ocrCropModal';modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div><div style="font-size:12px;color:#ddd;margin-bottom:8px;overflow-wrap:anywhere">請緊貼文字拖曳框選，不要框到整個視窗或大量空白。翻拍螢幕有摩爾紋時：手機稍微拉遠、再放大裁切；把手機斜 10～15° 或前後移動到紋路變淡；螢幕調暗一點。能直接截圖就用截圖最準。</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:5px 0 8px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button></div><div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div><div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設框選</button><button type="button" class="secondary" id="ocrCropRun">Tesseract 本機 OCR</button><button type="button" class="primary" id="ocrPaddleRun">PaddleOCR 本機 OCR</button></div><div style="font-size:11px;color:#cbd5e1;margin-top:7px">先選原圖／灰階增強／高對比／二值化，再執行 OCR；兩種引擎都在手機瀏覽器本機辨識，不會上傳裁切圖片。第一次使用 PaddleOCR 需下載約 31 MB 模型及執行元件；載入後瀏覽器會快取。需網路載入程式與模型。</div>';
-  document.body.appendChild(modal);canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
-  document.getElementById('ocrCropClose').onclick=closeModal;
+  var style=document.createElement('style');
+  style.textContent='#ocrCropModal{position:fixed;left:0;top:0;width:100vw;height:100vh;overflow:hidden;z-index:99999;background:rgba(0,0,0,.92);display:none;flex-direction:column;padding:10px 12px;box-sizing:border-box;color:#fff;font:14px system-ui}#ocrCropModal .ocrCropTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}#ocrCropModal .ocrCropInfo{font-size:12px;color:#93c5fd;margin-bottom:5px;min-height:17px}#ocrCropModal .ocrCropStage{flex:1;min-height:0;min-width:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}#ocrCropCanvas{max-width:100%;max-height:100%;touch-action:none;object-fit:contain;background:#222;user-select:none;-webkit-user-select:none}#ocrCropModal .ocrCropActions{display:flex;gap:7px;margin-top:10px;flex-wrap:wrap}#ocrCropModal button{border:0;border-radius:8px;padding:11px 12px;font-size:13px;font-weight:650}#ocrCropModal .primary{background:#2878d0;color:white;flex:1}#ocrCropModal .secondary{background:#3f4754;color:white;flex:0 0 auto}#ocrCropModal .altRun{background:#1f6f54;color:white;flex:1}';
+  document.head.appendChild(style);
+  modal=document.createElement('div');modal.id='ocrCropModal';
+  modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div>'
+   +'<div style="font-size:12px;color:#d1d5db;margin-bottom:6px;line-height:1.4;overflow-wrap:anywhere">拖曳框選 NET NAME／SUB-BIN 的值；框好後可拖曳「框內移動」或拉「四角白點微調」。深色螢幕白字會自動反白增強。</div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button></div>'
+   +'<div class="ocrCropInfo" id="ocrCropInfo">請在圖片上拖曳框選文字範圍</div>'
+   +'<div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div>'
+   +'<div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設</button><button type="button" class="primary" id="ocrCropRun">'+(isMobile?'Tesseract 辨識（手機推薦）':'Tesseract 本機 OCR')+'</button><button type="button" class="altRun" id="ocrPaddleRun">PaddleOCR 本機</button></div>'
+   +'<div style="font-size:11px;color:#94a3b8;margin-top:6px;line-height:1.4">兩種引擎都在本機瀏覽器辨識，不上傳照片。手機建議優先用 Tesseract（較省記憶體）；PaddleOCR 首次需下載約 31 MB 模型。</div>';
+  document.body.appendChild(modal);
+  canvas=document.getElementById('ocrCropCanvas');ctx=canvas.getContext('2d');
+  document.getElementById('ocrCropClose').onclick=function(){closeModal(true);};
   document.getElementById('ocrCropReset').onclick=function(){rect=null;drawPreview();};
   document.getElementById('ocrCropRun').onclick=runOCR;
   document.getElementById('ocrPaddleRun').onclick=runPaddleOCR;
-  document.getElementById('ocrEnhanceModes').addEventListener('click',function(e){var b=e.target.closest('button[data-mode]');if(!b)return;enhanceMode=b.dataset.mode;Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.className=x===b?'primary':'secondary';});drawPreview();});
-  canvas.addEventListener('pointerdown',function(e){var p=point(e);dragging=true;startPt=p;rect={x:p.x,y:p.y,w:0,h:0};canvas.setPointerCapture(e.pointerId);drawPreview();});
-  canvas.addEventListener('pointermove',function(e){if(!dragging)return;var p=point(e);rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};drawPreview();});
-  ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragging=false;});});
+  document.getElementById('ocrEnhanceModes').addEventListener('click',function(e){
+   var b=e.target.closest('button[data-mode]');if(!b)return;
+   enhanceMode=b.dataset.mode;
+   Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.className=x===b?'primary':'secondary';});
+   rebuildPreviewEnhanced();drawPreview();
+  });
+  function hitTest(p){
+   if(!rect||rect.w<10||rect.h<10)return 'new';
+   var hr=Math.max(18,canvas.width*0.045);
+   var corners=[
+    {k:'nw',x:rect.x,y:rect.y},{k:'ne',x:rect.x+rect.w,y:rect.y},
+    {k:'sw',x:rect.x,y:rect.y+rect.h},{k:'se',x:rect.x+rect.w,y:rect.y+rect.h}
+   ];
+   for(var i=0;i<corners.length;i++){
+    if(Math.hypot(p.x-corners[i].x,p.y-corners[i].y)<=hr)return corners[i].k;
+   }
+   if(p.x>=rect.x&&p.x<=rect.x+rect.w&&p.y>=rect.y&&p.y<=rect.y+rect.h)return 'move';
+   return 'new';
+  }
+  canvas.addEventListener('pointerdown',function(e){
+   e.preventDefault();
+   var p=point(e);
+   dragMode=hitTest(p);startPt=p;
+   origRect=rect?{x:rect.x,y:rect.y,w:rect.w,h:rect.h}:null;
+   if(dragMode==='new')rect={x:p.x,y:p.y,w:0,h:0};
+   try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+   drawPreview();
+  });
+  canvas.addEventListener('pointermove',function(e){
+   if(!dragMode)return;
+   e.preventDefault();
+   var p=point(e);
+   if(dragMode==='new'){
+    rect={x:Math.min(startPt.x,p.x),y:Math.min(startPt.y,p.y),w:Math.abs(p.x-startPt.x),h:Math.abs(p.y-startPt.y)};
+   }else if(dragMode==='move'&&origRect){
+    var nx=Math.max(0,Math.min(canvas.width-origRect.w,origRect.x+(p.x-startPt.x)));
+    var ny=Math.max(0,Math.min(canvas.height-origRect.h,origRect.y+(p.y-startPt.y)));
+    rect={x:nx,y:ny,w:origRect.w,h:origRect.h};
+   }else if(origRect){
+    var x1=origRect.x,y1=origRect.y,x2=origRect.x+origRect.w,y2=origRect.y+origRect.h;
+    if(dragMode==='nw'||dragMode==='sw')x1=p.x;
+    if(dragMode==='ne'||dragMode==='se')x2=p.x;
+    if(dragMode==='nw'||dragMode==='ne')y1=p.y;
+    if(dragMode==='sw'||dragMode==='se')y2=p.y;
+    rect={x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x2-x1),h:Math.abs(y2-y1)};
+   }
+   drawPreview();
+  });
+  ['pointerup','pointercancel'].forEach(function(ev){canvas.addEventListener(ev,function(){dragMode=null;origRect=null;});});
  }
- function point(e){var b=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(canvas.width,(e.clientX-b.left)*canvas.width/b.width)),y:Math.max(0,Math.min(canvas.height,(e.clientY-b.top)*canvas.height/b.height))};}
- function drawPreview(){ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();if(enhanceMode==='gray')ctx.filter='grayscale(1) contrast(1.35)';else if(enhanceMode==='contrast')ctx.filter='grayscale(1) contrast(1.8) brightness(1.04)';else if(enhanceMode==='binary')ctx.filter='grayscale(1) contrast(3.2)';else ctx.filter='none';ctx.drawImage(img,0,0,canvas.width,canvas.height);ctx.restore();if(rect&&rect.w>2&&rect.h>2){ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.clearRect(rect.x,rect.y,rect.w,rect.h);ctx.save();if(enhanceMode==='gray')ctx.filter='grayscale(1) contrast(1.35)';else if(enhanceMode==='contrast')ctx.filter='grayscale(1) contrast(1.8) brightness(1.04)';else if(enhanceMode==='binary')ctx.filter='grayscale(1) contrast(3.2)';else ctx.filter='none';ctx.drawImage(img,rect.x/imgScale,rect.y/imgScale,rect.w/imgScale,rect.h/imgScale,rect.x,rect.y,rect.w,rect.h);ctx.restore();ctx.strokeStyle='#20e0a0';ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);}}
- var imgScale=1;
+ function point(e){
+  var b=canvas.getBoundingClientRect();
+  return {
+   x:Math.max(0,Math.min(canvas.width,(e.clientX-b.left)*canvas.width/Math.max(1,b.width))),
+   y:Math.max(0,Math.min(canvas.height,(e.clientY-b.top)*canvas.height/Math.max(1,b.height)))
+  };
+ }
+ function drawPreview(){
+  if(!canvas||!previewEnhanced)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(previewEnhanced,0,0,canvas.width,canvas.height);
+  var infoEl=document.getElementById('ocrCropInfo');
+  if(rect&&rect.w>2&&rect.h>2){
+   ctx.fillStyle='rgba(0,0,0,.52)';
+   ctx.fillRect(0,0,canvas.width,canvas.height);
+   ctx.drawImage(previewEnhanced,rect.x,rect.y,rect.w,rect.h,rect.x,rect.y,rect.w,rect.h);
+   ctx.strokeStyle='#20e0a0';
+   ctx.lineWidth=Math.max(2,canvas.width/360);
+   ctx.strokeRect(rect.x,rect.y,rect.w,rect.h);
+   // Draw 4 draggable corner handles
+   var hs=Math.max(6,canvas.width/90);
+   ctx.fillStyle='#ffffff';ctx.strokeStyle='#0f766e';ctx.lineWidth=Math.max(1.5,canvas.width/450);
+   [[rect.x,rect.y],[rect.x+rect.w,rect.y],[rect.x,rect.y+rect.h],[rect.x+rect.w,rect.y+rect.h]].forEach(function(pt){
+    ctx.beginPath();ctx.arc(pt[0],pt[1],hs,0,Math.PI*2);ctx.fill();ctx.stroke();
+   });
+   if(infoEl){
+    var sw=Math.max(1,Math.round(rect.w/imgScale)),sh=Math.max(1,Math.round(rect.h/imgScale));
+    infoEl.textContent='已框選：'+sw+'×'+sh+' px（'+(sw/sh>=2.8?'單行模式':'多行模式')+'）· 可拖曳移動或拉四角微調';
+   }
+  }else if(infoEl){
+   infoEl.textContent='請在圖片上拖曳框選文字範圍';
+  }
+ }
  function vvSize(){var v=window.visualViewport;return {w:v?v.width:window.innerWidth,h:v?v.height:window.innerHeight};}
- function fitModal(){if(!modal)return;var v=window.visualViewport;if(v){modal.style.left=v.offsetLeft+'px';modal.style.top=v.offsetTop+'px';modal.style.width=v.width+'px';modal.style.height=v.height+'px';}}
+ function fitModal(){
+  if(!modal)return;
+  var v=window.visualViewport;
+  if(v){modal.style.left=v.offsetLeft+'px';modal.style.top=v.offsetTop+'px';modal.style.width=v.width+'px';modal.style.height=v.height+'px';}
+ }
  if(window.visualViewport){window.visualViewport.addEventListener('resize',fitModal);window.visualViewport.addEventListener('scroll',fitModal);}
- var lib=document.getElementById('ocrFileLib');
+
  function showSource(){
+  if(ocrBusy){say('目前正在執行 OCR 辨識，請稍候完成…',true);return;}
   var m=document.getElementById('ocrSrcModal');
   if(!m){
    var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal button{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
-   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源</h3><div class="sub">畫面很糊時：建議先用 iPhone 內建相機拍好（點螢幕對焦、離螢幕約 20～30 公分、必要時用 2x 鏡頭），再從相簿導入，通常比網頁直接拍清楚。</div><button type="button" class="go" id="ocrSrcLib">🖼 從相簿選照片</button><button type="button" id="ocrSrcCam">📸 相機拍照</button><button type="button" id="ocrSrcCancel">取消</button></div>';
+   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源</h3><div class="sub">畫面很糊時：建議先用手機內建相機拍好（點螢幕對焦、離螢幕約 20～30 公分、必要時用 2x 鏡頭），再從相簿導入，通常比網頁直接拍清楚。</div><button type="button" class="go" id="ocrSrcLib">🖼 從相簿選照片</button><button type="button" id="ocrSrcCam">📸 相機拍照</button><button type="button" id="ocrSrcCancel">取消</button></div>';
    document.body.appendChild(m);
    m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
    document.getElementById('ocrSrcLib').onclick=function(){m.style.display='none';lib.value='';lib.click();};
@@ -1472,43 +1780,148 @@ addRecord();
   }
   m.style.display='flex';
  }
- function openCrop(f){makeModal();img=new Image();img.onload=function(){modal.style.display='flex';fitModal();var vs=vvSize(),maxW=Math.max(220,vs.w-24),maxH=Math.max(200,vs.h*.6);imgScale=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);canvas.width=Math.round(img.naturalWidth*imgScale);canvas.height=Math.round(img.naturalHeight*imgScale);rect=null;drawPreview();modal.style.display='flex';};img.onerror=function(){say('圖片讀取失敗，請換一張照片。');};img.src=URL.createObjectURL(f);}
 
- function closeModal(){if(modal)modal.style.display='none';}
- // V129: build the selected crop from the original photo using preview-to-source coordinates.
- // Apply the selected enhancement mode to the actual OCR input, not only the preview.
- function selectedCropCanvas(){
-  if(!img||!rect||rect.w<1||rect.h<1)throw new Error('請先框選要辨識的文字。');
+ function openCrop(f){
+  if(!f)return;
+  if(ocrBusy){say('目前正在執行 OCR，請稍候完成再選新照片。',true);return;}
+  makeModal();
+  releaseCropMemory();
+  lastOcrFile=f;
+  var loadedImg=new Image();
+  currentObjUrl=URL.createObjectURL(f);
+  loadedImg.onload=function(){
+   var nw=loadedImg.naturalWidth,nh=loadedImg.naturalHeight;
+   if(!nw||!nh){releaseCropMemory();say('圖片尺寸異常，請換一張照片。');return;}
+   // Mobile safeguard: immediately downscale huge 12MP-48MP photos to <=2560px and free original bitmap.
+   if(isMobile&&Math.max(nw,nh)>2600){
+    var sc=2560/Math.max(nw,nh);
+    var work=document.createElement('canvas');
+    work.width=Math.max(1,Math.round(nw*sc));
+    work.height=Math.max(1,Math.round(nh*sc));
+    var wx=work.getContext('2d');
+    wx.imageSmoothingEnabled=true;wx.imageSmoothingQuality='high';
+    wx.drawImage(loadedImg,0,0,work.width,work.height);
+    loadedImg.onload=null;loadedImg.onerror=null;loadedImg.src='';
+    revokeCurrentUrl();
+    sourceEl=work;sourceW=work.width;sourceH=work.height;
+   }else{
+    sourceEl=loadedImg;sourceW=nw;sourceH=nh;
+   }
+   modal.style.display='flex';
+   document.body.style.overflow='hidden';
+   fitModal();
+   var vs=vvSize();
+   var maxW=Math.min(Math.max(220,vs.w-24),isMobile?920:1400);
+   var maxH=Math.min(Math.max(200,vs.h*0.54),isMobile?640:880);
+   imgScale=Math.min(maxW/sourceW,maxH/sourceH,1);
+   var pw=Math.max(1,Math.round(sourceW*imgScale)),ph=Math.max(1,Math.round(sourceH*imgScale));
+   previewRaw=document.createElement('canvas');previewRaw.width=pw;previewRaw.height=ph;
+   var prx=previewRaw.getContext('2d',{willReadFrequently:true});
+   prx.imageSmoothingEnabled=true;prx.imageSmoothingQuality='high';
+   prx.drawImage(sourceEl,0,0,pw,ph);
+   rebuildPreviewEnhanced();
+   canvas.width=pw;canvas.height=ph;
+   rect=null;
+   drawPreview();
+  };
+  loadedImg.onerror=function(){
+   releaseCropMemory();
+   say('圖片讀取失敗，請換一張照片。');
+  };
+  loadedImg.src=currentObjUrl;
+ }
+
+ function closeModal(shouldRelease){
+  if(modal)modal.style.display='none';
+  document.body.style.overflow='';
+  if(shouldRelease)releaseCropMemory();
+ }
+
+ // Extract bounded, aspect-ratio-preserving crop canvas from sourceEl.
+ function extractRawCrop(forPaddle){
+  if(!sourceEl||!rect||rect.w<4||rect.h<4)throw new Error('請先框選要辨識的文字。');
   var sx=Math.max(0,Math.floor(rect.x/imgScale));
   var sy=Math.max(0,Math.floor(rect.y/imgScale));
-  var ex=Math.min(img.naturalWidth,Math.ceil((rect.x+rect.w)/imgScale));
-  var ey=Math.min(img.naturalHeight,Math.ceil((rect.y+rect.h)/imgScale));
+  var ex=Math.min(sourceW,Math.ceil((rect.x+rect.w)/imgScale));
+  var ey=Math.min(sourceH,Math.ceil((rect.y+rect.h)/imgScale));
   var sw=Math.max(1,ex-sx),sh=Math.max(1,ey-sy);
-  // Upscale the selected source crop for OCR. Small text gets 3x, larger text 2x.
-  var factor=sh<110?3:2;
-  var out=document.createElement('canvas');out.width=Math.min(3600,sw*factor);out.height=Math.min(2400,sh*factor);
-  var c=out.getContext('2d',{willReadFrequently:true});
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-  if(enhanceMode==='gray')c.filter='grayscale(1) contrast(1.35)';
-  else if(enhanceMode==='contrast')c.filter='grayscale(1) contrast(1.8) brightness(1.04)';
-  else if(enhanceMode==='binary')c.filter='grayscale(1) contrast(3.2)';
-  else c.filter='none';
-  c.drawImage(img,sx,sy,sw,sh,0,0,out.width,out.height);
-  c.filter='none';
+  var targetFactor=sh<45?3:(sh<95?2.2:(sh<160?1.5:1));
+  var maxW=forPaddle?(isMobile?1100:1600):(isMobile?1400:2200);
+  var maxH=forPaddle?(isMobile?640:960):(isMobile?700:1100);
+  var maxPx=forPaddle?(isMobile?550000:1200000):(isMobile?750000:1800000);
+  var scale=Math.min(targetFactor,maxW/sw,maxH/sh,Math.sqrt(maxPx/(sw*sh)));
+  var dstW=Math.max(1,Math.round(sw*scale)),dstH=Math.max(1,Math.round(sh*scale));
+  var rawRgb=document.createElement('canvas');rawRgb.width=dstW;rawRgb.height=dstH;
+  var rc=rawRgb.getContext('2d',{willReadFrequently:true});
+  rc.imageSmoothingEnabled=true;rc.imageSmoothingQuality='high';
+  rc.drawImage(sourceEl,sx,sy,sw,sh,0,0,dstW,dstH);
+  return {rawRgb:rawRgb,aspect:sw/sh};
+ }
+
+ // Build enhanced OCR canvas with quiet-zone padding so edge characters aren't clipped.
+ function buildOcrCanvas(rawRgb,mode,forPaddle){
+  var w=rawRgb.width,h=rawRgb.height;
+  var inner=document.createElement('canvas');inner.width=w;inner.height=h;
+  inner.getContext('2d',{willReadFrequently:true}).drawImage(rawRgb,0,0);
+  applyEnhanceToCanvas(inner,mode);
+  var pad=forPaddle
+   ?Math.max(24,Math.min(48,Math.round(Math.min(w,h)*0.2)))
+   :Math.max(16,Math.min(32,Math.round(Math.min(w,h)*0.14)));
+  var out=document.createElement('canvas');out.width=w+pad*2;out.height=h+pad*2;
+  var ox=out.getContext('2d',{willReadFrequently:true});
+  ox.fillStyle=(mode&&mode!=='original')?'#ffffff':sampleBorderColor(inner);
+  ox.fillRect(0,0,out.width,out.height);
+  ox.drawImage(inner,pad,pad);
+  releaseCanvas(inner);
   return out;
  }
- function englishOnly(t){return String(t||'').replace(/[^A-Za-z0-9_ .,:;()\/\-]/g,'').replace(/\s+/g,' ').trim();}
- function cropBlob(){
-  return new Promise(function(resolve,reject){try{var cv=selectedCropCanvas();if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},'image/png');}catch(e){reject(e);}});
- }
- function cleanLines(text){return String(text||'').split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(Boolean);}
- function pickValue(text,field){var lines=cleanLines(text),key=field==='netNameText'?/NET\s*NAME/i:/SUB[\s-]*BIN/i;for(var i=0;i<lines.length;i++){if(key.test(lines[i])){var same=lines[i].replace(key,'').replace(/^\s*[:：=\-]?\s*/, '').trim();if(same.length>2)return same;if(lines[i+1])return lines[i+1].trim();}}return lines.join('\n');}
 
- /* V118: moire-aware preprocessing + known-list snapping */
+ function makeThumbDataUrl(cv){
+  try{
+   var maxW=520,sc=Math.min(1,maxW/Math.max(1,cv.width));
+   var tw=Math.max(1,Math.round(cv.width*sc)),th=Math.max(1,Math.round(cv.height*sc));
+   var tc=document.createElement('canvas');tc.width=tw;tc.height=th;
+   tc.getContext('2d').drawImage(cv,0,0,tw,th);
+   var url=tc.toDataURL('image/jpeg',0.86);
+   releaseCanvas(tc);
+   return url;
+  }catch(e){return '';}
+ }
+
+ function canvasToBlob(cv,mime,quality){
+  return new Promise(function(resolve,reject){
+   try{
+    if(!cv.toBlob){reject(new Error('此瀏覽器不支援 Canvas Blob，請改用 Tesseract。'));return;}
+    cv.toBlob(function(blob){if(blob)resolve(blob);else reject(new Error('產生裁切圖片失敗。'));},mime||'image/png',quality);
+   }catch(e){reject(e);}
+  });
+ }
+
+ function englishOnly(t){return String(t||'').replace(/[^A-Za-z0-9_ .,:;()\/\-]/g,'').replace(/\s+/g,' ').trim();}
+ function stripFieldPrefix(text,fieldKey){
+  var t=String(text||'').trim();
+  if(fieldKey==='netNameText')t=t.replace(/^\s*NET\s*[-_ ]?\s*NAME\s*[:：=\-]?\s*/i,'');
+  else t=t.replace(/^\s*SUB\s*[-_ ]?\s*BIN\s*[:：=\-]?\s*/i,'');
+  return t.trim();
+ }
+ function cleanOcrText(raw,fieldKey){
+  var joined=String(raw||'').split(/\r?\n/).map(function(x){
+   return x.replace(/[|]/g,'I').trim();
+  }).filter(Boolean).join(' ').replace(/\s{2,}/g,' ');
+  var cleaned=englishOnly(stripFieldPrefix(joined,fieldKey));
+  if(fieldKey==='netNameText'){
+   cleaned=cleaned.replace(/\s+/g,'').replace(/^[.,:;]+|[.,:;]+$/g,'');
+  }else{
+   cleaned=repairSpaces(cleaned);
+  }
+  return cleaned;
+ }
+
+ /* Moire-aware mild Gaussian blur helper (memory-efficient Uint8Array + Float32Array reuse) */
  function grayOf(cv){var c=cv.getContext('2d',{willReadFrequently:true}),d=c.getImageData(0,0,cv.width,cv.height).data,n=cv.width*cv.height,g=new Float32Array(n);for(var i=0,j=0;j<n;i+=4,j++)g[j]=.299*d[i]+.587*d[i+1]+.114*d[i+2];return g;}
  function gauss(g,w,h,s){
   if(s<0.35)return g;
-  var r=Math.max(1,Math.ceil(s*3)),k=new Float32Array(2*r+1),sum=0,i,x,y;
+  var r=Math.max(1,Math.ceil(s*2.5)),k=new Float32Array(2*r+1),sum=0,i,x,y;
   for(i=-r;i<=r;i++){k[i+r]=Math.exp(-i*i/(2*s*s));sum+=k[i+r];}
   for(i=0;i<k.length;i++)k[i]/=sum;
   var t=new Float32Array(g.length),o=new Float32Array(g.length);
@@ -1517,23 +1930,20 @@ addRecord();
   return o;
  }
  function grayToCanvas(g,w,h){var cv=document.createElement('canvas');cv.width=w;cv.height=h;var cx=cv.getContext('2d'),im=cx.createImageData(w,h),a=im.data;for(var i=0,j=0;j<w*h;i+=4,j++){var v=g[j];a[i]=a[i+1]=a[i+2]=v<0?0:(v>255?255:v);a[i+3]=255;}cx.putImageData(im,0,0);return cv;}
- // V124: preserve native crop dimensions. Never squeeze the whole crop to a fixed text height.
- // Optional very mild blur suppresses sensor/screen grain without destroying letter strokes.
  function prepVariant(base,blurSigma,contrastMode){
   var w=base.width,h=base.height,g=grayOf(base);
   if(blurSigma>0)g=gauss(g,w,h,blurSigma);
   var cv=grayToCanvas(g,w,h);
   if(!contrastMode)return cv;
-  var cx=cv.getContext('2d',{willReadFrequently:true}),d=cx.getImageData(0,0,w,h),a=d.data,mn=255,mx=0,mean=0,i,n=w*h;
-  for(i=0;i<a.length;i+=4){var v=a[i];if(v<mn)mn=v;if(v>mx)mx=v;mean+=v;}
-  mean/=n;
-  // Clip only a small amount at each end; avoid aggressive thresholding on clean printed text.
+  var cx=cv.getContext('2d',{willReadFrequently:true}),d=cx.getImageData(0,0,w,h),a=d.data,mn=255,mx=0,i;
+  for(i=0;i<a.length;i+=4){var v=a[i];if(v<mn)mn=v;if(v>mx)mx=v;}
   var lo=mn+(mx-mn)*0.025,hi=mx-(mx-mn)*0.025,rg=Math.max(1,hi-lo);
   for(i=0;i<a.length;i+=4){var q=(a[i]-lo)*255/rg;q=Math.max(0,Math.min(255,q));a[i]=a[i+1]=a[i+2]=q;}
   cx.putImageData(d,0,0);return cv;
  }
  window.__ocrPrepVariant=prepVariant;
- var CONF_GROUPS=['0OQD','1IL','5S','8B','2Z','6G','UV'];
+
+ var CONF_GROUPS=['0OQD','1IL','5S','8B','2Z','6G','UV','_-'];
  function subCost(a,b){if(a===b)return 0;for(var i=0;i<CONF_GROUPS.length;i++)if(CONF_GROUPS[i].indexOf(a)>=0&&CONF_GROUPS[i].indexOf(b)>=0)return .35;return 1;}
  function wdist(a,b){a=a.toUpperCase();b=b.toUpperCase();var m=a.length,n=b.length,p=[],c,i,j;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){c=[i];for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+subCost(a[i-1],b[j-1]));p=c;}return p[n];}
  window.__ocrWdist=wdist;
@@ -1560,7 +1970,6 @@ addRecord();
   out=out.filter(function(w){return !out.some(function(o){return o!==w&&o.length>w.length&&o.indexOf(w)>=0;});});
   return out.sort(function(a,b){return b.length-a.length;});
  }
- // OCR often glues words together; re-insert spaces around words that appear (space-separated) in known SUB-BIN entries.
  function repairSpaces(t){
   knownWords().forEach(function(w){
    var from=0,i;
@@ -1580,108 +1989,260 @@ addRecord();
   return list.map(function(k){var kk=k.replace(/\s+/g,'');return {text:k,ratio:wdist(t,kk)/Math.max(t.length,kk.length)};}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3);
  }
  window.__ocrRank=rankKnown;
+
  function makePick(){
   var m=document.getElementById('ocrPickModal');if(m)return m;
-  var st=document.createElement('style');st.textContent='#ocrPickModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrPickModal .sheet{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrPickModal h3{margin:0 0 4px;font-size:16px}#ocrPickModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px}#ocrPickModal .cand{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border:1px solid #4b5563;border-radius:10px;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#ocrPickModal .cand.best{border-color:#20e0a0;background:#0f2a22}#ocrPickModal .cand small{display:block;font:11px system-ui;color:#9ca3af;margin-top:3px}#ocrPickModal input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace}#ocrPickModal .row{display:flex;gap:8px;margin-top:8px}#ocrPickModal .row button{flex:1;border:0;border-radius:9px;padding:11px;font-weight:650;background:#374151;color:#e5e7eb}#ocrPickModal .row .go{background:#2878d0;color:#fff}';
+  var st=document.createElement('style');
+  st.textContent='#ocrPickModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center}#ocrPickModal .sheet{width:min(100%,560px);max-height:88vh;overflow:auto;background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrPickModal h3{margin:0 0 4px;font-size:16px}#ocrPickModal .sub{font-size:12px;color:#9ca3af;margin-bottom:8px}#ocrPickModal .thumbWrap{margin:6px 0 10px;padding:6px;background:#111827;border:1px solid #374151;border-radius:9px;text-align:center;display:none}#ocrPickModal .thumbWrap img{max-width:100%;max-height:110px;object-fit:contain;display:inline-block;border-radius:4px}#ocrPickModal .cand{display:block;width:100%;text-align:left;margin:6px 0;padding:11px 12px;border:1px solid #4b5563;border-radius:10px;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}#ocrPickModal .cand.best{border-color:#20e0a0;background:#0f2a22}#ocrPickModal .cand small{display:block;font:11px system-ui;color:#9ca3af;margin-top:3px}#ocrPickModal input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:10px;border:1px solid #4b5563;background:#111827;color:#e5e7eb;font:13px ui-monospace,Menlo,monospace}#ocrPickModal .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}#ocrPickModal .row button{flex:1;min-width:90px;border:0;border-radius:9px;padding:11px;font-weight:650;background:#374151;color:#e5e7eb}#ocrPickModal .row .go{background:#2878d0;color:#fff}';
   document.head.appendChild(st);
-  m=document.createElement('div');m.id='ocrPickModal';m.innerHTML='<div class="sheet"><h3 id="ocrPickTitle"></h3><div class="sub" id="ocrPickSub"></div><div id="ocrPickList"></div><div class="sub" style="margin-top:10px">或使用／修改 OCR 原文：</div><input id="ocrPickInput"><div class="row"><button type="button" id="ocrPickCancel">取消</button><button type="button" class="go" id="ocrPickGo">填入上方文字</button></div></div>';
+  m=document.createElement('div');m.id='ocrPickModal';
+  m.innerHTML='<div class="sheet"><h3 id="ocrPickTitle"></h3><div class="thumbWrap" id="ocrPickThumbWrap"><img id="ocrPickThumb" alt="裁切預覽"></div><div class="sub" id="ocrPickSub"></div><div id="ocrPickList"></div><div class="sub" style="margin-top:10px">對照上方裁切圖核對／修改 OCR 原文：</div><input id="ocrPickInput"><div class="row"><button type="button" id="ocrPickCancel">取消</button><button type="button" id="ocrPickRecrop" style="display:none">🔄 重新框選</button><button type="button" class="go" id="ocrPickGo">填入上方文字</button></div></div>';
   document.body.appendChild(m);
-  m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
-  document.getElementById('ocrPickCancel').onclick=function(){m.style.display='none';say('已取消填入。');};
+  function closePick(){m.style.display='none';var th=document.getElementById('ocrPickThumb');if(th)th.src='';}
+  m.addEventListener('click',function(e){if(e.target===m)closePick();});
+  document.getElementById('ocrPickCancel').onclick=function(){closePick();say('已取消填入。');};
+  document.getElementById('ocrPickRecrop').onclick=function(){closePick();if(lastOcrFile)openCrop(lastOcrFile);};
   return m;
  }
  function fillTarget(value,note){
-  if(!target)return;var field=target.classList.contains('netNameText')?'NET NAME':'SUB-BIN';
-  target.value=value.trim().replace(/\s+/g,' ');target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));
-  rememberKnown();say('已填入 '+field+'：'+target.value+(note||'')+'。請再次核對 0/O、1/I、底線及連字號。');
-  document.getElementById('ocrPickModal').style.display='none';
+  if(!target)return;
+  var field=target.classList.contains('netNameText')?'NET NAME':'SUB-BIN';
+  target.value=value.trim().replace(/\s+/g,' ');
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+  target.dispatchEvent(new Event('change',{bubbles:true}));
+  rememberKnown();
+  say('已填入 '+field+'：'+target.value+(note||'')+'。請再次核對 0/O、1/I、底線及連字號。');
+  var m=document.getElementById('ocrPickModal');if(m)m.style.display='none';
+  var th=document.getElementById('ocrPickThumb');if(th)th.src='';
  }
- function showPick(field,ocrText,ranks,conf){
+ function showPick(field,ocrText,ranks,conf,thumbUrl){
   var m=makePick(),label=field==='netNameText'?'NET NAME':'SUB-BIN',list=document.getElementById('ocrPickList');
-  document.getElementById('ocrPickTitle').textContent=label+' 辨識結果';
-  document.getElementById('ocrPickSub').textContent=ranks.length?'已對照已知清單，最接近的項目如下（點選即可填入）：':'清單中沒有相近項目，請核對 OCR 原文後填入。';
+  document.getElementById('ocrPickTitle').textContent=label+' 辨識結果'+(conf>0?'（信心 '+Math.round(conf)+'%）':'');
+  var tw=document.getElementById('ocrPickThumbWrap'),th=document.getElementById('ocrPickThumb');
+  if(thumbUrl){th.src=thumbUrl;tw.style.display='block';}else{th.src='';tw.style.display='none';}
+  document.getElementById('ocrPickSub').textContent=ranks.length?'已對照已知清單，最接近的項目如下（點選即可填入）：':'清單中沒有相近項目，請對照上方裁切圖核對 OCR 原文後填入。';
   list.innerHTML='';
   ranks.forEach(function(r,idx){
    var b=document.createElement('button');b.type='button';
    var best=idx===0&&r.ratio<=0.25&&(!ranks[1]||ranks[1].ratio-r.ratio>=0.08);
    b.className='cand'+(best?' best':'');
-   b.textContent=r.text;var sm=document.createElement('small');sm.textContent=(best?'最可能　':'')+'相似度 '+Math.round((1-r.ratio)*100)+'%';b.appendChild(sm);
-   b.onclick=function(){fillTarget(r.text,'（已對照清單）');};list.appendChild(b);
+   b.textContent=r.text;
+   var sm=document.createElement('small');sm.textContent=(best?'最可能　':'')+'相似度 '+Math.round((1-r.ratio)*100)+'%';b.appendChild(sm);
+   b.onclick=function(){fillTarget(r.text,'（已對照清單）');};
+   list.appendChild(b);
   });
   var inp=document.getElementById('ocrPickInput');inp.value=ocrText;
+  var recropBtn=document.getElementById('ocrPickRecrop');if(recropBtn)recropBtn.style.display=lastOcrFile?'inline-block':'none';
   document.getElementById('ocrPickGo').onclick=function(){if(inp.value.trim())fillTarget(inp.value);};
   m.style.display='flex';
  }
- var paddleModulePromise=null,paddleEnginePromise=null;
+
+ // Sort PaddleOCR text boxes in natural top-to-bottom, left-to-right reading order.
+ function sortPaddleItems(items){
+  if(!items||items.length<=1)return items||[];
+  function getBox(it){
+   var pts=it.box||it.poly||it.polygon||it.points;
+   if(Array.isArray(pts)&&pts.length>=4){
+    if(Array.isArray(pts[0])){
+     var xs=pts.map(function(p){return Number(p[0])||0;}),ys=pts.map(function(p){return Number(p[1])||0;});
+     var minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
+     return {x:Math.min.apply(null,xs),cy:(minY+maxY)/2,h:Math.max(1,maxY-minY)};
+    }else if(typeof pts[0]==='number'&&pts.length>=4){
+     return {x:pts[0],cy:(pts[1]+pts[3])/2,h:Math.max(1,pts[3]-pts[1])};
+    }
+   }
+   return null;
+  }
+  var mapped=items.map(function(it,idx){return {it:it,b:getBox(it),idx:idx};});
+  if(mapped.some(function(x){return !x.b;}))return items;
+  mapped.sort(function(a,b){
+   var tol=Math.min(a.b.h,b.b.h)*0.55;
+   if(Math.abs(a.b.cy-b.b.cy)<=tol)return a.b.x-b.b.x;
+   return a.b.cy-b.b.cy;
+  });
+  return mapped.map(function(x){return x.it;});
+ }
+
  async function getPaddleEngine(){
   if(paddleEnginePromise)return paddleEnginePromise;
   paddleEnginePromise=(async function(){
-   say('正在載入 PaddleOCR.js 程式（首次使用需要網路）…');
+   say('正在載入 PaddleOCR.js 程式（首次使用需要網路）…',true);
    if(!paddleModulePromise)paddleModulePromise=import('https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm');
    var mod=await paddleModulePromise;
-   say('正在載入 PP-OCRv6 英文模型（約 31 MB，首次需要較久）…');
-   var engine=await mod.PaddleOCR.create({lang:'en',ocrVersion:'PP-OCRv6',ortOptions:{backend:'auto',numThreads:2}});
-   return engine;
+   say('正在載入 PP-OCRv6 英文模型（約 31 MB，首次較久）…',true);
+   // On mobile, force single-threaded WASM + small batch sizes to avoid WebGPU/SharedArrayBuffer OOM crashes.
+   var cfg=isMobile
+    ?{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:2,ortOptions:{backend:'wasm',numThreads:1}}
+    :{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:4,ortOptions:{backend:'auto',numThreads:2}};
+   try{
+    return await mod.PaddleOCR.create(cfg);
+   }catch(e){
+    if(!isMobile){
+     return await mod.PaddleOCR.create({lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:2,ortOptions:{backend:'wasm',numThreads:1}});
+    }
+    throw e;
+   }
   })();
   try{return await paddleEnginePromise;}catch(e){paddleEnginePromise=null;throw e;}
  }
+
  async function runPaddleOCR(){
-  if(!rect||rect.w<8||rect.h<8){say('請先框選要辨識的文字。');return;}
+  if(ocrBusy)return;
+  if(!rect||rect.w<8||rect.h<8){say('請先框選要辨識的文字。',true);return;}
+  if(!target)return;
+  ocrBusy=true;
   var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
+  var primaryBlob=null,fallbackBlob=null,thumbUrl='',pkg=null,padded=null,padOrig=null;
   try{
-   say('正在準備 PaddleOCR 本機辨識…');
-   var blob=await cropBlob();
-   var engine=await getPaddleEngine();
-   say('PaddleOCR 正在手機本機辨識…');
-   var results=await engine.predict(blob);
-   var items=(results&&results[0]&&results[0].items)||[];
-   var raw=items.map(function(x){return String(x.text||'').trim();}).filter(Boolean).join(' ');
-   if(!raw)throw new Error('沒有辨識到文字。請重新框選或使用 Tesseract 比較。');
-   var cleaned=englishOnly(raw);
-   if(fieldKey==='netNameText')cleaned=cleaned.replace(/\s+/g,'');else cleaned=repairSpaces(cleaned);
-   var ranks=rankKnown(cleaned,fieldKey).filter(function(r){return r.ratio<=0.6;});
-   say('PaddleOCR 本機辨識完成。請核對結果後再填入。');
-   showPick(fieldKey,cleaned,ranks,0);
-  }catch(err){say('PaddleOCR 失敗：'+(err&&err.message?err.message:String(err))+'。可改用 Tesseract。');}
- }
- async function runOCR(){
-  if(!rect||rect.w<8||rect.h<8){say('請先緊貼 NET NAME 或 SUB-BIN 的值框選；不要把整個視窗一起框進去。');return;}
-  closeModal();
-  try{
-   say('正在準備 OCR…');var w=await getWorker();
-   var rawCrop=selectedCropCanvas(),maxSide=Math.max(rawCrop.width,rawCrop.height),scale=maxSide>2600?2600/maxSide:1;
-   var base=document.createElement('canvas');base.width=Math.max(1,Math.round(rawCrop.width*scale));base.height=Math.max(1,Math.round(rawCrop.height*scale));
-   var bc=base.getContext('2d',{willReadFrequently:true});bc.imageSmoothingEnabled=scale<1;bc.imageSmoothingQuality='high';bc.drawImage(rawCrop,0,0,base.width,base.height);
-   var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
-   var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
-   var plan=[{n:'原始灰階',blur:0,contrast:false},{n:'溫和對比',blur:0,contrast:true},{n:'輕度去紋',blur:.45,contrast:true}];
-   await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:WL,preserve_interword_spaces:'1'});
-   var cands=[],bestConf=0;
-   for(var pi=0;pi<plan.length;pi++){
-    say('辨識框選文字… '+(pi+1)+'/'+plan.length+'（'+plan[pi].n+'）');
-    await w.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:WL,preserve_interword_spaces:'1'});
-    var cv=prepVariant(base,plan[pi].blur,plan[pi].contrast);
-    var res=await w.recognize(cv),txt=res&&res.data?res.data.text:'',conf=res&&res.data&&typeof res.data.confidence==='number'?res.data.confidence:0;
-    var line=englishOnly(String(txt).split(/\r?\n/).map(function(x){return x.replace(/[|]/g,'I').trim();}).filter(function(x){return x.length>1;}).join(' ').replace(/\s{2,}/g,' '));
-    if(fieldKey==='netNameText')line=line.replace(/\s+/g,'');else line=repairSpaces(line);
-    if(line.length>1){cands.push({t:line,c:conf});if(conf>bestConf)bestConf=conf;}
+   say('正在裁切並釋放照片記憶體…',true);
+   pkg=extractRawCrop(true);
+   padded=buildOcrCanvas(pkg.rawRgb,enhanceMode,true);
+   thumbUrl=makeThumbDataUrl(padded);
+   primaryBlob=await canvasToBlob(padded,'image/png');
+   releaseCanvas(padded);padded=null;
+   if(enhanceMode!=='original'){
+    padOrig=buildOcrCanvas(pkg.rawRgb,'original',true);
+    fallbackBlob=await canvasToBlob(padOrig,'image/jpeg',0.92);
+    releaseCanvas(padOrig);padOrig=null;
    }
-   // vote: most frequent text wins; ties go to higher confidence
+   releaseCanvas(pkg.rawRgb);pkg=null;
+   // Close modal & free full-res camera photo BEFORE loading heavy ONNX/WASM runtime.
+   closeModal(true);
+   await releaseTesseractWorker();
+
+   var engine=await getPaddleEngine();
+   say('PaddleOCR 正在本機辨識…',true);
+   var results=await engine.predict(primaryBlob);
+   var items=(results&&results[0]&&results[0].items)||[];
+   if(!items.length&&fallbackBlob){
+    say('PaddleOCR 改用原圖模式重試…',true);
+    results=await engine.predict(fallbackBlob);
+    items=(results&&results[0]&&results[0].items)||[];
+   }
+   items=sortPaddleItems(items);
+   var raw=items.map(function(x){return String(x.text||'').trim();}).filter(Boolean).join(' ');
+   if(!raw)throw new Error('沒有辨識到文字。請重新框選或改用 Tesseract。');
+   var cleaned=cleanOcrText(raw,fieldKey);
+   if(!cleaned)throw new Error('沒有取得有效英文／數字文字。請重新框選或改用 Tesseract。');
+   var ranks=rankKnown(cleaned,fieldKey).filter(function(r){return r.ratio<=0.6;});
+   say('PaddleOCR 本機辨識完成。請對照裁切圖核對結果後填入。');
+   showPick(fieldKey,cleaned,ranks,0,thumbUrl);
+  }catch(err){
+   closeModal(true);
+   say('PaddleOCR 失敗：'+(err&&err.message?err.message:String(err))+'。手機記憶體較緊時建議改用 Tesseract。');
+  }finally{
+   if(padded)releaseCanvas(padded);
+   if(padOrig)releaseCanvas(padOrig);
+   if(pkg&&pkg.rawRgb)releaseCanvas(pkg.rawRgb);
+   primaryBlob=null;fallbackBlob=null;
+   if(isMobile)await releasePaddleEngine();
+   ocrBusy=false;hideToast();
+  }
+ }
+
+ async function runOCR(){
+  if(ocrBusy)return;
+  if(!rect||rect.w<8||rect.h<8){say('請先緊貼 NET NAME 或 SUB-BIN 的值框選；不要把整個視窗一起框進去。',true);return;}
+  if(!target)return;
+  ocrBusy=true;
+  var fieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
+  var pkg=null,firstCv=null,thumbUrl='';
+  try{
+   say('正在裁切並增強影像…',true);
+   pkg=extractRawCrop(false);
+   firstCv=buildOcrCanvas(pkg.rawRgb,enhanceMode,false);
+   thumbUrl=makeThumbDataUrl(firstCv);
+   // Release 12MP-48MP original photo & preview canvases BEFORE loading Tesseract WASM!
+   closeModal(true);
+   await releasePaddleEngine();
+
+   say('正在啟動 Tesseract OCR…',true);
+   var w=await getWorker();
+   var WL='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-.'+(fieldKey==='subbinText'?' :/(),':'');
+   var primaryPsm=pkg.aspect>=2.8?'7':'6';
+   var altPsm=primaryPsm==='7'?'6':'7';
+   var altMode=enhanceMode==='binary'?'contrast':(enhanceMode==='original'?'contrast':'binary');
+   var cands=[],bestConf=0;
+
+   async function runPass(label,cv,psm){
+    try{
+     say('Tesseract 辨識中（'+label+'）…',true);
+     await w.setParameters({
+      tessedit_pageseg_mode:psm,
+      tessedit_char_whitelist:WL,
+      preserve_interword_spaces:'1',
+      user_defined_dpi:'300'
+     });
+     var res=await w.recognize(cv);
+     var txt=res&&res.data?res.data.text:'';
+     var conf=res&&res.data&&typeof res.data.confidence==='number'?res.data.confidence:0;
+     var line=cleanOcrText(txt,fieldKey);
+     if(line.length>0){cands.push({t:line,c:conf});if(conf>bestConf)bestConf=conf;}
+     return {t:line,c:conf};
+    }finally{
+     releaseCanvas(cv);
+    }
+   }
+
+   var p1Cv=firstCv;firstCv=null;
+   var p1=await runPass('主模式',p1Cv,primaryPsm);
+
+   // Early exit when first pass is already crisp & high-confidence (faster + lower mobile RAM).
+   var topKnown=p1.t?rankKnown(p1.t,fieldKey)[0]:null;
+   var strongFirst=p1.t.length>=4&&(p1.c>=(isMobile?86:90)||(p1.c>=80&&topKnown&&topKnown.ratio<=0.12));
+   if(!strongFirst){
+    var cv2=buildOcrCanvas(pkg.rawRgb,altMode,false);
+    await runPass(altMode==='binary'?'自適應二值化':'高對比備援',cv2,primaryPsm);
+   }
+   if(bestConf<72||!cands.length){
+    var blurBase=buildOcrCanvas(pkg.rawRgb,'gray',false);
+    var cv3=prepVariant(blurBase,0.6,true);
+    releaseCanvas(blurBase);
+    await runPass('去摩爾紋＋切換排版',cv3,altPsm);
+   }
+
+   // Vote: most frequent text wins; ties prefer spaced version (for SUB-BIN) then higher confidence.
    var cnt={};function ck(t){return t.replace(/\s+/g,'').toUpperCase();}
    cands.forEach(function(x){var k=ck(x.t);cnt[k]=(cnt[k]||0)+1;});
    var top=0;Object.keys(cnt).forEach(function(k){if(cnt[k]>top)top=cnt[k];});
-   var pool=cands.filter(function(x){return cnt[ck(x.t)]===top;}).sort(function(a,b){var sa=(a.t.match(/ /g)||[]).length,sb=(b.t.match(/ /g)||[]).length;return sb-sa||b.c-a.c;});
+   var pool=cands.filter(function(x){return cnt[ck(x.t)]===top;}).sort(function(a,b){
+    var sa=(a.t.match(/ /g)||[]).length,sb=(b.t.match(/ /g)||[]).length;
+    return (fieldKey==='subbinText'?sb-sa:0)||b.c-a.c;
+   });
    var candidate=pool.length?pool[0].t:'';
-   // rank by the vote winner AND every other candidate; keep best distance per known item
    var merged={};
-   cands.forEach(function(x){rankKnown(x.t,fieldKey).forEach(function(r){if(!merged[r.text]||r.ratio<merged[r.text].ratio)merged[r.text]=r;});});
+   cands.forEach(function(x){
+    rankKnown(x.t,fieldKey).forEach(function(r){
+     if(!merged[r.text]||r.ratio<merged[r.text].ratio)merged[r.text]=r;
+    });
+   });
    var ranks=Object.keys(merged).map(function(k){return merged[k];}).sort(function(a,b){return a.ratio-b.ratio;}).slice(0,3).filter(function(r){return r.ratio<=0.6;});
-   if(!candidate&&!ranks.length){say('這次沒有取得可用文字。請縮小框選到值本身、換個角度避開摩爾紋後重拍；不會自動填入亂碼。');return;}
-   say('辨識完成（信心值 '+Math.round(bestConf)+'%）。請從清單點選或核對後填入。');
-   showPick(fieldKey,candidate,ranks,bestConf);
-  }catch(err){say('OCR 失敗：'+(err&&err.message?err.message:String(err)));}
+   if(!candidate&&!ranks.length){
+    say('這次沒有取得可用文字。請緊貼文字重新框選，或切換「高對比／二值化」再試一次。');
+    if(lastOcrFile)showPick(fieldKey,'',[],0,thumbUrl);
+    return;
+   }
+   say('辨識完成（信心值 '+Math.round(bestConf)+'%）。請對照裁切圖核對後填入。');
+   showPick(fieldKey,candidate,ranks,bestConf,thumbUrl);
+  }catch(err){
+   closeModal(true);
+   say('OCR 失敗：'+(err&&err.message?err.message:String(err)));
+  }finally{
+   if(firstCv)releaseCanvas(firstCv);
+   if(pkg&&pkg.rawRgb)releaseCanvas(pkg.rawRgb);
+   // On mobile, immediately terminate Tesseract WASM worker to prevent iOS Safari Jetsam OOM on repeated scans.
+   if(isMobile)await releaseTesseractWorker();
+   ocrBusy=false;hideToast();
+  }
  }
- document.addEventListener('click',function(e){var btn=e.target.closest&&e.target.closest('[data-ocr-target]');if(!btn)return;var card=btn.closest('.record');if(!card)return;target=card.querySelector('.'+btn.getAttribute('data-ocr-target'));showSource();});
+
+ document.addEventListener('click',function(e){
+  var btn=e.target.closest&&e.target.closest('[data-ocr-target]');
+  if(!btn)return;
+  var card=btn.closest('.record');if(!card)return;
+  target=card.querySelector('.'+btn.getAttribute('data-ocr-target'));
+  showSource();
+ });
  file.addEventListener('change',function(){var f=file.files&&file.files[0];file.value='';if(!f||!target)return;openCrop(f);});
  lib.addEventListener('change',function(){var f=lib.files&&lib.files[0];lib.value='';if(!f||!target)return;openCrop(f);});
 })();
