@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V132</title>
+<title>Salamandra SN Report Generator V133</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -1181,10 +1181,11 @@ addRecord();
 </script>
 <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
  <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V132 · Created by Alex Sun</span>
+  <span>Salamandra SN Report Generator · V133 · Created by Alex Sun</span>
   <details class="changelog">
    <summary>改版資訊</summary>
    <div class="changelogPanel">
+     <strong>V133</strong><br>修正框選畫面在拍到黑色螢幕邊框／桌面時被誤判成深色螢幕而整張反黑（黑底白字）的問題：全圖預覽改依畫面中央 60% 判斷明暗，正常保持白底黑字；並於增強工具列新增「🔄 反白」手動切換鈕，可一鍵切換白底黑字／黑底白字。<br>
      <strong>V132</strong><br>針對翻拍螢幕的 LCD 像素網格與底線漏字再優化：自動偵測螢幕格紋並在原解析度先做「去網格平滑＋背景白化」，再高品質放大，大幅提升 T／I／L 與底線（_）辨識率；NET NAME 空白自動還原為底線，多組投票優先保留底線版本；自動清除舊版殘留於本機清單的中文字（如「王」），排除目前輸入框自我干擾，並新增清單項目單筆刪除按鈕（×）。<br>
      <strong>V131</strong><br>修復手機 OCR 容易閃退／重載（crash）問題：辨識前先釋放原始高畫素照片、ObjectURL 與預覽畫布；限定手機裁切像素上限並保留正確長寬比；修正多筆資料重複 ID 導致狀態列與選檔失效；Tesseract 與 PaddleOCR 互斥載入且手機端辨識後自動釋放 WASM／ONNX 記憶體，PaddleOCR 在手機改用單執行緒 WASM 穩定模式並自動關閉框選視窗。<br>優化 OCR 文字辨識準確度：改用純像素影像增強（修復 iOS Safari 不支援 ctx.filter 問題）、自動偵測深色螢幕白字反白、局部自適應二值化抗反光、裁切自動加留白邊距（quiet zone）、依長寬比自動切換單行／多行辨識、自動去除誤框的 NET NAME／SUB-BIN 前綴；框選框支援四角微調與拖移，結果彈窗新增裁切預覽圖與一鍵「重新框選」。<br>
      <strong>V130</strong><br>OCR 限定英文／數字／常用符號，避免中文「王」等字混入 T1；框選區域先以高品質插值放大 2～3 倍，再送入 Tesseract／PaddleOCR；保留原始裁切解析度及影像增強模式。<br>
@@ -1430,7 +1431,7 @@ addRecord();
  var file=document.getElementById('ocrFile'),lib=document.getElementById('ocrFileLib'),toast=document.getElementById('ocrToast');
  var isMobile=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  var target=null,worker=null,loading=null,ocrBusy=false;
- var modal=null,canvas=null,ctx=null,enhanceMode='contrast';
+ var modal=null,canvas=null,ctx=null,enhanceMode='contrast',invertOverride='auto',lastPreviewInverted=false;
  var sourceEl=null,sourceW=0,sourceH=0,currentObjUrl=null,lastOcrFile=null;
  var previewRaw=null,previewEnhanced=null,imgScale=1;
  var rect=null,dragMode=null,startPt=null,origRect=null;
@@ -1539,8 +1540,21 @@ addRecord();
   for(var i=0;i<256;i++){acc+=hist[i];if(acc>=targetCnt)return i;}
   return 255;
  }
- function detectDarkBg(gray,w,h){
-  var borderHist=new Uint32Array(256),bCount=0,x,y,rowOff;
+ function detectDarkBg(gray,w,h,isFullPreview){
+  var x,y,rowOff;
+  if(isFullPreview){
+   // Sample center 60% of the full photo so dark monitor bezels / desk edges never trigger false inversion.
+   var x0=Math.floor(w*0.2),x1=Math.ceil(w*0.8),y0=Math.floor(h*0.2),y1=Math.ceil(h*0.8);
+   var cHist=new Uint32Array(256),cCnt=0;
+   for(y=y0;y<y1;y++){
+    rowOff=y*w;
+    for(x=x0;x<x1;x++){cHist[gray[rowOff+x]]++;cCnt++;}
+   }
+   if(!cCnt)return false;
+   var cMed=histPercentile(cHist,cCnt,0.5),cP90=histPercentile(cHist,cCnt,0.9);
+   return cMed<105&&(cP90-cMed)>35;
+  }
+  var borderHist=new Uint32Array(256),bCount=0;
   var bw=Math.max(1,Math.min(2,Math.floor(w/8))),bh=Math.max(1,Math.min(2,Math.floor(h/8)));
   for(y=0;y<bh;y++){
    rowOff=y*w;
@@ -1554,8 +1568,9 @@ addRecord();
   }
   var bMed=histPercentile(borderHist,bCount,0.5);
   var allHist=computeHist(gray);
+  var p50=histPercentile(allHist,gray.length,0.5);
   var p90=histPercentile(allHist,gray.length,0.9);
-  return bMed<115&&(p90-bMed)>30;
+  return bMed<115&&p50<120&&(p90-bMed)>30;
  }
  function measureBgNoise(gray,w,h){
   if(w<6||h<6)return 0;
@@ -1657,12 +1672,23 @@ addRecord();
   }
   return out;
  }
- function applyEnhanceToCanvas(cv,mode){
-  if(!mode||mode==='original')return cv;
+ function applyEnhanceToCanvas(cv,mode,isFullPreview){
+  if(!mode||mode==='original'){
+   if(invertOverride==='on'){
+    var ow=cv.width,oh=cv.height,ocx=cv.getContext('2d',{willReadFrequently:true});
+    var od=ocx.getImageData(0,0,ow,oh),oa=od.data;
+    for(var oi=0;oi<oa.length;oi+=4){oa[oi]=255-oa[oi];oa[oi+1]=255-oa[oi+1];oa[oi+2]=255-oa[oi+2];}
+    ocx.putImageData(od,0,0);
+    if(isFullPreview)lastPreviewInverted=true;
+   }else if(isFullPreview)lastPreviewInverted=false;
+   return cv;
+  }
   var w=cv.width,h=cv.height,cx=cv.getContext('2d',{willReadFrequently:true});
   var imgData=cx.getImageData(0,0,w,h),a=imgData.data,n=w*h,gray=new Uint8Array(n),i,j;
   for(i=0,j=0;j<n;i+=4,j++)gray[j]=(77*a[i]+150*a[i+1]+29*a[i+2])>>8;
-  if(detectDarkBg(gray,w,h)){for(j=0;j<n;j++)gray[j]=255-gray[j];}
+  var shouldInvert=invertOverride==='on'?true:(invertOverride==='off'?false:detectDarkBg(gray,w,h,!!isFullPreview));
+  if(shouldInvert){for(j=0;j<n;j++)gray[j]=255-gray[j];}
+  if(isFullPreview)lastPreviewInverted=shouldInvert;
   // Automatically detect and suppress LCD subpixel mesh/grid on camera photos (skip on clean screenshots).
   var bgNoise=measureBgNoise(gray,w,h);
   if(bgNoise>3.5){
@@ -1671,13 +1697,13 @@ addRecord();
    gray=gaussianGrayU8(gray,w,h,sigma);
   }
   if(mode==='gray'){
-   whitenBackgroundInPlace(gray,0.015,0.72,0.92,1.0);
+   whitenBackgroundInPlace(gray,0.015,isFullPreview?0.80:0.72,isFullPreview?0.94:0.92,1.0);
   }else if(mode==='contrast'){
-   whitenBackgroundInPlace(gray,0.015,0.65,0.87,1.08);
+   whitenBackgroundInPlace(gray,0.015,isFullPreview?0.78:0.65,isFullPreview?0.92:0.87,1.08);
    // Mild unsharp AFTER background is pure white (255) sharpens strokes without amplifying background grid.
    if(bgNoise<=3.5)gray=unsharp3x3(gray,w,h,0.35);
   }else if(mode==='binary'){
-   whitenBackgroundInPlace(gray,0.015,0.65,0.88,1.05);
+   whitenBackgroundInPlace(gray,0.015,isFullPreview?0.78:0.65,isFullPreview?0.92:0.88,1.05);
    gray=adaptiveBinarize(gray,w,h);
   }
   for(i=0,j=0;j<n;i+=4,j++){a[i]=a[i+1]=a[i+2]=gray[j];a[i+3]=255;}
@@ -1700,13 +1726,19 @@ addRecord();
   return 'rgb('+med(rs)+','+med(gs)+','+med(bs)+')';
  }
 
+ function updateInvertButton(){
+  var b=document.getElementById('ocrInvertToggle');if(!b)return;
+  b.className=lastPreviewInverted?'primary':'secondary';
+  b.textContent=lastPreviewInverted?'🔄 反白：開':'🔄 反白';
+ }
  function rebuildPreviewEnhanced(){
   if(!previewRaw)return;
   if(!previewEnhanced)previewEnhanced=document.createElement('canvas');
   previewEnhanced.width=previewRaw.width;previewEnhanced.height=previewRaw.height;
   var ex=previewEnhanced.getContext('2d',{willReadFrequently:true});
   ex.drawImage(previewRaw,0,0);
-  applyEnhanceToCanvas(previewEnhanced,enhanceMode);
+  applyEnhanceToCanvas(previewEnhanced,enhanceMode,true);
+  updateInvertButton();
  }
 
  function makeModal(){
@@ -1717,7 +1749,7 @@ addRecord();
   modal=document.createElement('div');modal.id='ocrCropModal';
   modal.innerHTML='<div class="ocrCropTop"><strong>框選要辨識的文字</strong><button type="button" class="secondary" id="ocrCropClose">取消</button></div>'
    +'<div style="font-size:12px;color:#d1d5db;margin-bottom:6px;line-height:1.4;overflow-wrap:anywhere">拖曳框選 NET NAME／SUB-BIN 的值；框好後可拖曳「框內移動」或拉「四角白點微調」。深色螢幕白字會自動反白增強。</div>'
-   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button></div>'
+   +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 6px" id="ocrEnhanceModes"><button type="button" data-mode="original" class="secondary">原圖</button><button type="button" data-mode="gray" class="secondary">灰階增強</button><button type="button" data-mode="contrast" class="primary">高對比</button><button type="button" data-mode="binary" class="secondary">二值化</button><button type="button" id="ocrInvertToggle" class="secondary">🔄 反白</button></div>'
    +'<div class="ocrCropInfo" id="ocrCropInfo">請在圖片上拖曳框選文字範圍</div>'
    +'<div class="ocrCropStage"><canvas id="ocrCropCanvas"></canvas></div>'
    +'<div class="ocrCropActions"><button type="button" class="secondary" id="ocrCropReset">重設</button><button type="button" class="primary" id="ocrCropRun">'+(isMobile?'Tesseract 辨識（手機推薦）':'Tesseract 本機 OCR')+'</button><button type="button" class="altRun" id="ocrPaddleRun">PaddleOCR 本機</button></div>'
@@ -1729,9 +1761,15 @@ addRecord();
   document.getElementById('ocrCropRun').onclick=runOCR;
   document.getElementById('ocrPaddleRun').onclick=runPaddleOCR;
   document.getElementById('ocrEnhanceModes').addEventListener('click',function(e){
+   var inv=e.target.closest('#ocrInvertToggle');
+   if(inv){
+    invertOverride=lastPreviewInverted?'off':'on';
+    rebuildPreviewEnhanced();drawPreview();
+    return;
+   }
    var b=e.target.closest('button[data-mode]');if(!b)return;
    enhanceMode=b.dataset.mode;
-   Array.prototype.forEach.call(this.querySelectorAll('button'),function(x){x.className=x===b?'primary':'secondary';});
+   Array.prototype.forEach.call(this.querySelectorAll('button[data-mode]'),function(x){x.className=x===b?'primary':'secondary';});
    rebuildPreviewEnhanced();drawPreview();
   });
   function hitTest(p){
@@ -1839,6 +1877,8 @@ addRecord();
   if(ocrBusy){say('目前正在執行 OCR，請稍候完成再選新照片。',true);return;}
   makeModal();
   releaseCropMemory();
+  invertOverride='auto';
+  lastPreviewInverted=false;
   lastOcrFile=f;
   var loadedImg=new Image();
   currentObjUrl=URL.createObjectURL(f);
