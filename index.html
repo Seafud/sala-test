@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Salamandra SN Report Generator V138</title>
+<title>Salamandra SN Report Generator V139</title>
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#202124;background:#f4f6f8;--ui-scale:1}
 *{box-sizing:border-box}body{margin:0;padding:16px}.wrap{max-width:900px;margin:auto}
@@ -117,6 +117,13 @@ label{font-size:calc(13px * var(--ui-scale))}.small,.sectionHelp{font-size:calc(
 #appearanceBar{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px}
 #appearanceBar button,#appearanceBar select{width:auto;min-height:36px;padding:6px 10px;font-size:13px;border-radius:8px}
 #appearanceBar .appearanceLabel{font-size:12px;color:#64748b}
+#lowRamToggle.on{background:#0f766e!important;color:#fff!important}
+#crashRecoveryBanner{display:none;background:#ecfdf5;border:1px solid #34d399;color:#065f46;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:1.5}
+:root.dark #crashRecoveryBanner{background:#0f2e24;border-color:#10b981;color:#a7f3d0}
+#crashRecoveryBanner.warn{background:#fff7ed;border-color:#fb923c;color:#9a3412}
+:root.dark #crashRecoveryBanner.warn{background:#3b1f10;border-color:#f97316;color:#fed7aa}
+#crashRecoveryBanner .crRow{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#crashRecoveryBanner .crClose{background:transparent;color:inherit;padding:0 5px;font-size:16px;min-height:auto;flex:0 0 auto}
 :root.dark{color:#e5e7eb;background:#111827}
 :root.dark body{color:#e5e7eb;background:#111827}
 :root.dark .card{background:#1f2937;border-color:#374151;box-shadow:none}
@@ -234,7 +241,8 @@ select:focus{outline:2px solid #3985df;outline-offset:1px}
 </head>
 <body>
 <div class="wrap">
-<div id="appearanceBar"><span class="appearanceLabel">外觀</span><button type="button" id="themeToggle" class="secondary">🌙 深色</button><span class="appearanceLabel">字體</span><button type="button" id="fontDown" class="secondary">A−</button><button type="button" id="fontUp" class="secondary">A＋</button><button type="button" id="fontReset" class="secondary">重設</button></div>
+<div id="appearanceBar"><button type="button" id="lowRamToggle" class="secondary" title="低記憶體 Android／微信防閃退模式">🛡️ 省記憶體：關</button><span class="appearanceLabel">外觀</span><button type="button" id="themeToggle" class="secondary">🌙 深色</button><span class="appearanceLabel">字體</span><button type="button" id="fontDown" class="secondary">A−</button><button type="button" id="fontUp" class="secondary">A＋</button><button type="button" id="fontReset" class="secondary">重設</button></div>
+<div id="crashRecoveryBanner" role="status" aria-live="polite"></div>
 <div id="wechatFloatTip" role="status"><div class="wxTipRow"><span class="wxTipArrow">↗</span><div>點右上角 <strong>「···」</strong> → <strong>「浮窗」</strong><br><span style="font-size:12px;color:#cbd5e1">切回聊天也不會遺失目前填寫畫面</span></div><button type="button" id="wechatFloatClose" class="wxTipClose" aria-label="關閉提示">×</button></div></div><h1>Salamandra SN Report Generator</h1>
 <p class="hint">Salamandra 維修紀錄：輸入 SN、Station、Error Code、Status 及 SUB-BIN，再產生可直接貼到聊天群的報告。</p>
 <div id="records"></div>
@@ -1241,90 +1249,171 @@ function validateRecords(){
  });
  return issues;
 }
-var DRAFT_KEY='salamandra-v88-draft';
-var draftTimer=null,restoringDraft=false,cachedIdbDraft='';
-(function initIdbDraft(){
- if(!window.indexedDB)return;
- function openDb(cb){
-  try{
-   var req=indexedDB.open('salamandra-draft-db',1);
-   req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('kv'))req.result.createObjectStore('kv');};
-   req.onsuccess=function(){cb(req.result);};
-  }catch(e){}
- }
- window.__idbDraftSet=function(val){openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,'draft');}catch(e){}});};
- window.__idbDraftDel=function(){cachedIdbDraft='';openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete('draft');}catch(e){}});};
- openDb(function(db){
-  try{
-   var tx=db.transaction('kv','readonly'),g=tx.objectStore('kv').get('draft');
-   g.onsuccess=function(){if(g.result){cachedIdbDraft=String(g.result);updateDraftButton();}};
-  }catch(e){}
- });
-})();
-function getSavedDraft(){
- var ls='';try{ls=localStorage.getItem(DRAFT_KEY)||'';}catch(e){}
- return ls||cachedIdbDraft||'';
-}
-function saveDraftNow(){
- if(restoringDraft)return;
- var out=document.getElementById('output'),count=document.getElementById('count'),oldOut=out.value,oldCount=count.textContent;
- try{
-  makeReport();var snapshot=out.value;
-  if(snapshot.trim()){
-   try{localStorage.setItem(DRAFT_KEY,snapshot);}catch(e){}
-   cachedIdbDraft=snapshot;
-   if(window.__idbDraftSet)window.__idbDraftSet(snapshot);
-  }else{
-   try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
-   if(window.__idbDraftDel)window.__idbDraftDel();
+ var DRAFT_KEY='salamandra-v88-draft';
+ var LOWRAM_KEY='salamandra-lowram';
+ var GUARD_KEY='salamandra-ocr-guard';
+ var CRASH_CNT_KEY='salamandra-ocr-crashes';
+ var pendingCrashAutoRestore=false;
+ var draftTimer=null,restoringDraft=false,cachedIdbDraft='';
+ (function initIdbDraft(){
+  if(!window.indexedDB)return;
+  function openDb(cb){
+   try{
+    var req=indexedDB.open('salamandra-draft-db',1);
+    req.onupgradeneeded=function(){if(!req.result.objectStoreNames.contains('kv'))req.result.createObjectStore('kv');};
+    req.onsuccess=function(){cb(req.result);};
+   }catch(e){}
   }
- }catch(e){}finally{out.value=oldOut;count.textContent=oldCount;}
- updateDraftButton();
-}
-function scheduleDraftSave(){if(restoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraftNow,300);}
-function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)b.style.display=getSavedDraft()?'inline-block':'none';}
-(function setupDraft(){
- var actions=document.querySelector('.actions');
- var restore=document.createElement('button');restore.type='button';restore.id='restoreDraft';restore.className='secondary';restore.textContent='恢復自動暫存';restore.style.display='none';
- var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存';
- actions.appendChild(restore);actions.appendChild(note);
- restore.onclick=function(){
-  var snapshot=getSavedDraft();if(!snapshot)return;
-  if(!confirm('要恢復上次自動暫存的維修紀錄嗎？目前畫面中的資料會被取代。'))return;
+  window.__idbDraftSet=function(val){openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(val,'draft');}catch(e){}});};
+  window.__idbDraftDel=function(){cachedIdbDraft='';openDb(function(db){try{var tx=db.transaction('kv','readwrite');tx.objectStore('kv').delete('draft');}catch(e){}});};
+  openDb(function(db){
+   try{
+    var tx=db.transaction('kv','readonly'),g=tx.objectStore('kv').get('draft');
+    g.onsuccess=function(){
+     if(g.result){
+      cachedIdbDraft=String(g.result);
+      if(pendingCrashAutoRestore&&window.__restoreDraftSilent){
+       pendingCrashAutoRestore=false;
+       window.__restoreDraftSilent(cachedIdbDraft);
+      }else{
+       updateDraftButton();
+      }
+     }
+    };
+   }catch(e){}
+  });
+ })();
+ function getSavedDraft(){
+  var ls='';try{ls=localStorage.getItem(DRAFT_KEY)||'';}catch(e){}
+  return ls||cachedIdbDraft||'';
+ }
+ function saveDraftNow(){
+  if(restoringDraft)return;
+  var out=document.getElementById('output'),count=document.getElementById('count'),oldOut=out.value,oldCount=count.textContent;
+  try{
+   makeReport();var snapshot=out.value;
+   if(snapshot.trim()){
+    try{localStorage.setItem(DRAFT_KEY,snapshot);}catch(e){}
+    cachedIdbDraft=snapshot;
+    if(window.__idbDraftSet)window.__idbDraftSet(snapshot);
+   }else{
+    try{localStorage.removeItem(DRAFT_KEY);}catch(e){}
+    if(window.__idbDraftDel)window.__idbDraftDel();
+   }
+  }catch(e){}finally{out.value=oldOut;count.textContent=oldCount;}
+  updateDraftButton();
+ }
+ window.__forceSaveDraftNow=saveDraftNow;
+ function restoreDraftSilent(snapshot){
+  if(!snapshot||!snapshot.trim())return false;
   restoringDraft=true;
-  var out=document.getElementById('output');out.value=snapshot;
-  document.getElementById('parseOutput').click();
-  out.value='';document.getElementById('count').textContent='已恢復暫存';
-  restoringDraft=false;restore.style.display='none';
- };
- records.addEventListener('input',scheduleDraftSave);
- records.addEventListener('change',scheduleDraftSave);
- window.addEventListener('beforeunload',saveDraftNow);
- window.addEventListener('pagehide',saveDraftNow);
- document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveDraftNow();});
- if(/MicroMessenger/i.test(navigator.userAgent||'')){
-  var wxClosed=false;try{wxClosed=sessionStorage.getItem('sala-wx-tip-closed')==='1';}catch(e){}
-  var wt=document.getElementById('wechatFloatTip');
-  if(wt&&!wxClosed){
-   wt.style.display='block';
-   var hideWx=function(){wt.style.display='none';try{sessionStorage.setItem('sala-wx-tip-closed','1');}catch(e){}};
-   var wtc=document.getElementById('wechatFloatClose');if(wtc)wtc.onclick=function(e){e.stopPropagation();hideWx();};
-   wt.onclick=hideWx;
-  }
+  try{
+   var out=document.getElementById('output');out.value=snapshot;
+   document.getElementById('parseOutput').click();
+   out.value='';document.getElementById('count').textContent='已自動還原';
+   var b=document.getElementById('restoreDraft');if(b)b.style.display='none';
+   return true;
+  }catch(e){return false;}finally{restoringDraft=false;}
  }
- updateDraftButton();
-})();
+ window.__restoreDraftSilent=restoreDraftSilent;
+ function scheduleDraftSave(){if(restoringDraft)return;clearTimeout(draftTimer);draftTimer=setTimeout(saveDraftNow,300);}
+ function updateDraftButton(){var b=document.getElementById('restoreDraft');if(b)b.style.display=getSavedDraft()?'inline-block':'none';}
+ (function initLowRamCtrl(){
+  var isMob=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var stored=null;try{stored=localStorage.getItem(LOWRAM_KEY);}catch(e){}
+  var lowRam=stored!==null?(stored==='1'):(isMob&&typeof navigator.deviceMemory==='number'&&navigator.deviceMemory<=4);
+  function syncBtn(){
+   var btn=document.getElementById('lowRamToggle');if(!btn)return;
+   btn.classList.toggle('on',lowRam);
+   btn.textContent=lowRam?'🛡️ 省記憶體：開':'🛡️ 省記憶體：關';
+  }
+  function setLowRam(on){
+   lowRam=!!on;
+   try{localStorage.setItem(LOWRAM_KEY,lowRam?'1':'0');}catch(e){}
+   syncBtn();
+  }
+  function getCrashes(){try{return Math.max(0,parseInt(localStorage.getItem(CRASH_CNT_KEY)||'0',10)||0);}catch(e){return 0;}}
+  function setCrashes(n){try{if(n<=0)localStorage.removeItem(CRASH_CNT_KEY);else localStorage.setItem(CRASH_CNT_KEY,String(n));}catch(e){}}
+  function setGuard(stage){try{localStorage.setItem(GUARD_KEY,JSON.stringify({stage:stage||'ocr',ts:Date.now()}));}catch(e){}}
+  function clearGuard(){try{localStorage.removeItem(GUARD_KEY);}catch(e){}}
+  window.__lowRamCtrl={
+   isLowRam:function(){return lowRam;},
+   setLowRam:setLowRam,
+   getCrashes:getCrashes,
+   setCrashes:setCrashes,
+   setGuard:setGuard,
+   clearGuard:clearGuard
+  };
+  var btn=document.getElementById('lowRamToggle');
+  if(btn)btn.onclick=function(){setLowRam(!lowRam);};
+  syncBtn();
+ })();
+ function showCrashBanner(msg,isWarn){
+  var el=document.getElementById('crashRecoveryBanner');if(!el)return;
+  el.className=isWarn?'warn':'';
+  el.innerHTML='<div class="crRow"><div>'+msg+'</div><button type="button" class="crClose" aria-label="關閉">×</button></div>';
+  el.querySelector('.crClose').onclick=function(){el.style.display='none';};
+  el.style.display='block';
+ }
+ (function setupDraft(){
+  var actions=document.querySelector('.actions');
+  var restore=document.createElement('button');restore.type='button';restore.id='restoreDraft';restore.className='secondary';restore.textContent='恢復自動暫存';restore.style.display='none';
+  var note=document.createElement('span');note.className='autoSaveNote';note.textContent='輸入內容會自動暫存';
+  actions.appendChild(restore);actions.appendChild(note);
+  restore.onclick=function(){
+   var snapshot=getSavedDraft();if(!snapshot)return;
+   if(!confirm('要恢復上次自動暫存的維修紀錄嗎？目前畫面中的資料會被取代。'))return;
+   restoreDraftSilent(snapshot);
+   document.getElementById('count').textContent='已恢復暫存';
+  };
+  records.addEventListener('input',scheduleDraftSave);
+  records.addEventListener('change',scheduleDraftSave);
+  window.addEventListener('beforeunload',saveDraftNow);
+  window.addEventListener('pagehide',saveDraftNow);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')saveDraftNow();});
+  if(/MicroMessenger/i.test(navigator.userAgent||'')){
+   var wxClosed=false;try{wxClosed=sessionStorage.getItem('sala-wx-tip-closed')==='1';}catch(e){}
+   var wt=document.getElementById('wechatFloatTip');
+   if(wt&&!wxClosed){
+    wt.style.display='block';
+    var hideWx=function(){wt.style.display='none';try{sessionStorage.setItem('sala-wx-tip-closed','1');}catch(e){}};
+    var wtc=document.getElementById('wechatFloatClose');if(wtc)wtc.onclick=function(e){e.stopPropagation();hideWx();};
+    wt.onclick=hideWx;
+   }
+  }
+  updateDraftButton();
+ })();
 
-addRecord();
+ addRecord();
 
-</script>
-<footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
- <div class="versionInfo">
-  <span>Salamandra SN Report Generator · V138 · Created by Alex Sun</span>
-  <details class="changelog">
-   <summary>改版資訊</summary>
-   <div class="changelogPanel">
-     <strong>V138</strong><br>修復手機畫面文字過多時 OCR 閃退（OOM）：完全移除 Tesseract，改為純 <strong>PaddleOCR「點哪裡、只掃那一帶」</strong>局部掃描模式（拍完照先秒開顯示，手指點一下目標位置即自動只辨識該 22% 橫帶、每次僅處理數行字不爆記憶體），並保留頂部 <strong>⚡ 掃描全圖</strong> 按鈕、帶寬切換（16%／22%／34%）與硬體縮圖分段釋放機制。<br>
+ (function checkCrashRecovery(){
+  var rawGuard='';try{rawGuard=localStorage.getItem(GUARD_KEY)||'';}catch(e){}
+  if(!rawGuard)return;
+  try{localStorage.removeItem(GUARD_KEY);}catch(e){}
+  var g=null;try{g=JSON.parse(rawGuard);}catch(e){}
+  if(!g||!g.ts||(Date.now()-g.ts)>30*60*1000)return;
+  var ctrl=window.__lowRamCtrl;
+  var nextCrashes=(ctrl?ctrl.getCrashes():0)+1;
+  if(ctrl){ctrl.setCrashes(nextCrashes);ctrl.setLowRam(true);}
+  var snap=getSavedDraft();
+  var restored=snap?restoreDraftSilent(snap):false;
+  if(!restored)pendingCrashAutoRestore=true;
+  if(nextCrashes>=2){
+   showCrashBanner('<strong>🛡️ 已觸發防閃退保險（連續重載第 '+nextCrashes+' 次）</strong><br>已自動還原剛才填寫的全部資料並鎖定「省記憶體模式」。這支手機記憶體較緊，建議直接用<strong>微信／相簿長按照片 →「提取文字」</strong>再貼入自動換行大框（0 負擔絕不閃退）。',true);
+  }else{
+   showCrashBanner('<strong>🛡️ 偵測到上次拍照／OCR 時手機記憶體不足重載</strong><br>已自動還原剛才填寫的全部資料，並為您開啟「<strong>🛡️ 省記憶體模式</strong>」（改用輕量模型與更窄掃描帶）。',false);
+  }
+ })();
+
+ </script>
+ <footer style="text-align:center;color:#8a929d;font-size:11px;padding:18px 0 8px">
+  <div class="versionInfo">
+   <span>Salamandra SN Report Generator · V139 · Created by Alex Sun</span>
+   <details class="changelog">
+    <summary>改版資訊</summary>
+    <div class="changelogPanel">
+      <strong>V139</strong><br>新增低 RAM Android／微信專用<strong>「🛡️ 防崩潰保險 ＋ 省記憶體模式」</strong>：點選 OCR 或開始辨識前立刻強制同步暫存；若裝置記憶體不足遭系統重載，重開後<strong>自動無痛還原全部填寫資料</strong>並自動開啟省記憶體模式（自動偵測 ≤4GB 裝置，改載入較輕量 <code>PP-OCRv5</code>、推論邊長限制 512px、鎖定 16% 窄帶並停用全圖掃描）；連續 2 次閃退自動提示微信／相簿「長按提取文字」0 負擔備案。<br>
+      <strong>V138</strong><br>修復手機畫面文字過多時 OCR 閃退（OOM）：完全移除 Tesseract，改為純 <strong>PaddleOCR「點哪裡、只掃那一帶」</strong>局部掃描模式（拍完照先秒開顯示，手指點一下目標位置即自動只辨識該 22% 橫帶、每次僅處理數行字不爆記憶體），並保留頂部 <strong>⚡ 掃描全圖</strong> 按鈕、帶寬切換（16%／22%／34%）與硬體縮圖分段釋放機制。<br>
      <strong>V137</strong><br>同步 GAUR / BISON V5 體驗升級：微信內建瀏覽器改為右上角 <code>↗</code> 輕量浮窗箭頭提示（移除長條橫幅）；OCR 取消手動框選，改為免框選全圖辨識，如 iPhone 原況文字般直接在照片上點選字塊（支援 1×～3× 縮放與多段拼接）；NET NAME、SUB-BIN、Error Code 與自訂 Status 改為依文字長度自動換行長高的大框，並附 <code>▾</code> 常用快選；完整保留 Salamandra RC35／RC56／RC48 功能。<br>
      <strong>V136</strong><br>恢復為純 Salamandra 專用版並完整保留 RC 清號代碼（RC35／RC56／RC48）；Status 預設改為可直接編輯的「自訂輸入 …」；Error Code 選取後下方常駐開放直接手動編輯；JTAG 只顯示 NET NAME，FT 只顯示 SUB-BIN；加入微信／大陸 Android 相容優化（原生 <code>&lt;label&gt;</code> 觸發選檔、<code>IndexedDB</code>＋<code>visibilitychange</code>／<code>pagehide</code> 雙重暫存、微信瀏覽器提示）。<br>
      <strong>V133</strong><br>修正框選畫面在拍到黑色螢幕邊框／桌面時被誤判成深色螢幕而整張反黑（黑底白字）的問題：全圖預覽改依畫面中央 60% 判斷明暗，正常保持白底黑字；並於增強工具列新增「🔄 反白」手動切換鈕，可一鍵切換白底黑字／黑底白字。<br>
@@ -2061,17 +2150,38 @@ addRecord();
   }
  }
 
+ function isLowRam(){return !!(window.__lowRamCtrl&&window.__lowRamCtrl.isLowRam());}
+ function guardSet(stage){if(window.__forceSaveDraftNow)window.__forceSaveDraftNow();if(window.__lowRamCtrl)window.__lowRamCtrl.setGuard(stage);}
+ function guardClear(){if(window.__lowRamCtrl)window.__lowRamCtrl.clearGuard();}
+ function getCrashCount(){return window.__lowRamCtrl?window.__lowRamCtrl.getCrashes():0;}
+ function resetCrashCount(){if(window.__lowRamCtrl)window.__lowRamCtrl.setCrashes(0);}
+
  function showSource(){
   if(ocrBusy){say('目前正在執行 OCR 辨識，請稍候完成…',true);return;}
+  if(window.__forceSaveDraftNow)window.__forceSaveDraftNow();
   var m=document.getElementById('ocrSrcModal');
   if(!m){
-   var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal button,#ocrSrcModal label.srcBtn{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb;text-align:center;cursor:pointer;box-sizing:border-box}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
-   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源（PaddleOCR 局部點掃）</h3><div class="sub">選好照片後會先顯示照片，只要「點一下」目標文字位置即只辨識那一帶（避免文字過多閃退），也提供一鍵掃描全圖。</div><label for="ocrFileLib" class="srcBtn go" id="ocrSrcLib">🖼 從相簿／系統選照片</label><label for="ocrFile" class="srcBtn" id="ocrSrcCam">📸 直接開啟相機拍照</label><button type="button" id="ocrSrcCancel">取消</button></div>';
+   var st=document.createElement('style');st.textContent='#ocrSrcModal{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100001;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#ocrSrcModal .sheet{width:min(100%,560px);background:#1f2937;color:#e5e7eb;border-radius:16px 16px 0 0;padding:16px;font:14px system-ui;box-sizing:border-box}#ocrSrcModal h3{margin:0 0 4px;font-size:16px}#ocrSrcModal .sub{font-size:12px;color:#9ca3af;margin-bottom:10px;line-height:1.5}#ocrSrcModal .fuseBox{display:none;background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:10px;padding:10px 11px;margin:0 0 10px;font-size:12px;line-height:1.5}#ocrSrcModal .lowBox{display:none;background:#0f2e24;border:1px solid #10b981;color:#a7f3d0;border-radius:10px;padding:9px 11px;margin:0 0 10px;font-size:12px;line-height:1.45}#ocrSrcModal button,#ocrSrcModal label.srcBtn{display:block;width:100%;border:0;border-radius:10px;padding:14px;margin:8px 0;font-size:15px;font-weight:650;background:#374151;color:#e5e7eb;text-align:center;cursor:pointer;box-sizing:border-box}#ocrSrcModal .go{background:#2878d0;color:#fff}';document.head.appendChild(st);
+   m=document.createElement('div');m.id='ocrSrcModal';m.innerHTML='<div class="sheet"><h3>選擇照片來源（PaddleOCR 局部點掃）</h3><div class="fuseBox" id="ocrFuseBox"></div><div class="lowBox" id="ocrLowBox"></div><div class="sub">選好照片後會先顯示照片，只要「點一下」目標文字位置即只辨識那一帶（避免文字過多閃退）。已開啟離頁／閃退前自動暫存保險。</div><label for="ocrFileLib" class="srcBtn go" id="ocrSrcLib">🖼 從相簿／系統選照片（低 RAM 推薦）</label><label for="ocrFile" class="srcBtn" id="ocrSrcCam">📸 直接開啟相機拍照</label><button type="button" id="ocrSrcCancel">取消</button></div>';
    document.body.appendChild(m);
    m.addEventListener('click',function(e){if(e.target===m)m.style.display='none';});
-   document.getElementById('ocrSrcLib').addEventListener('click',function(){lib.value='';setTimeout(function(){m.style.display='none';},120);});
-   document.getElementById('ocrSrcCam').addEventListener('click',function(){file.value='';setTimeout(function(){m.style.display='none';},120);});
+   document.getElementById('ocrSrcLib').addEventListener('click',function(){lib.value='';guardSet('camera');setTimeout(function(){m.style.display='none';},120);});
+   document.getElementById('ocrSrcCam').addEventListener('click',function(){file.value='';guardSet('camera');setTimeout(function(){m.style.display='none';},120);});
    document.getElementById('ocrSrcCancel').onclick=function(){m.style.display='none';};
+  }
+  var crashes=getCrashCount(),low=isLowRam();
+  var fuseBox=document.getElementById('ocrFuseBox'),lowBox=document.getElementById('ocrLowBox');
+  if(fuseBox){
+   if(crashes>=2){
+    fuseBox.innerHTML='⚠️ <strong>此手機已連續記憶體不足閃退 '+crashes+' 次</strong>：建議先用系統相機拍好，直接在<strong>相簿／微信長按照片 →「提取文字」</strong>再貼到大框（0 負擔絕不閃退）。若仍要嘗試本機辨識，請優先用「從相簿選照片」。';
+    fuseBox.style.display='block';
+   }else{fuseBox.style.display='none';}
+  }
+  if(lowBox){
+   if(low){
+    lowBox.textContent='🛡️ 省記憶體模式已開啟：改用輕量 PP-OCRv5 模型、512px 推論上限與 16% 窄帶點掃；低配 Android 建議先用系統相機拍好再從相簿選取，避免微信切相機被系統殺頁。';
+    lowBox.style.display='block';
+   }else{lowBox.style.display='none';}
   }
   m.style.display='flex';
  }
@@ -2111,7 +2221,8 @@ addRecord();
  }
 
  async function buildDisplayBlob(f){
-  var maxSide=isMobile?920:1400;
+  var low=isLowRam();
+  var maxSide=low?720:(isMobile?920:1400);
   var decoded=await decodePhotoLowMem(f,maxSide);
   var cv=null;
   try{
@@ -2124,7 +2235,7 @@ addRecord();
    cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';
    cx.drawImage(decoded.el,0,0,w,h);
    decoded.close();decoded=null;
-   var blob=await canvasToBlob(cv,'image/jpeg',0.82);
+   var blob=await canvasToBlob(cv,'image/jpeg',low?0.74:0.82);
    releaseCanvas(cv);cv=null;
    return blob;
   }catch(e){
@@ -2135,8 +2246,9 @@ addRecord();
  }
 
  async function cropRegionBlob(f,region,useEnhance){
+  var low=isLowRam();
   var isFull=(region.w>=0.99&&region.h>=0.99);
-  var decodeCap=isFull?(isMobile?880:1500):(isMobile?1280:1800);
+  var decodeCap=low?(isFull?640:960):(isFull?(isMobile?800:1500):(isMobile?1200:1800));
   var decoded=await decodePhotoLowMem(f,decodeCap);
   var work=null;
   try{
@@ -2146,9 +2258,9 @@ addRecord();
    var sy=Math.max(0,Math.floor(region.y*nh));
    var sw=Math.max(1,Math.min(nw-sx,Math.ceil(region.w*nw)));
    var sh=Math.max(1,Math.min(nh-sy,Math.ceil(region.h*nh)));
-   var maxW=isFull?(isMobile?880:1500):(isMobile?960:1400);
-   var maxH=isFull?(isMobile?880:1500):(isMobile?340:560);
-   var maxPx=isFull?(isMobile?520000:1400000):(isMobile?280000:650000);
+   var maxW=low?(isFull?640:640):(isFull?(isMobile?800:1500):(isMobile?920:1400));
+   var maxH=low?(isFull?640:220):(isFull?(isMobile?800:1500):(isMobile?320:560));
+   var maxPx=low?(isFull?300000:140000):(isFull?(isMobile?420000:1400000):(isMobile?260000:650000));
    var sc=Math.min(1,maxW/sw,maxH/sh,Math.sqrt(maxPx/(sw*sh)));
    var w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
    work=document.createElement('canvas');work.width=w;work.height=h;
@@ -2160,7 +2272,7 @@ addRecord();
     invertOverride='auto';
     applyEnhanceToCanvas(work,'contrast',true);
    }
-   var blob=await canvasToBlob(work,'image/jpeg',0.91);
+   var blob=await canvasToBlob(work,'image/jpeg',low?0.86:0.91);
    releaseCanvas(work);work=null;
    return {w:w,h:h,blob:blob};
   }catch(e){
@@ -2368,29 +2480,39 @@ addRecord();
   return out;
  }
 
+ var paddleLoadedVer='';
  async function getPaddleEngine(){
+  var wantVer=isLowRam()?'PP-OCRv5':'PP-OCRv6';
+  if(paddleEnginePromise&&paddleLoadedVer!==wantVer){
+   await releasePaddleEngine();
+  }
   if(paddleEnginePromise)return paddleEnginePromise;
+  paddleLoadedVer=wantVer;
   paddleEnginePromise=(async function(){
    setLiveLoading(true,'正在載入 PaddleOCR.js（首次使用需要網路）…');
    say('正在載入 PaddleOCR.js 程式（首次使用需要網路）…',true);
    if(!paddleModulePromise)paddleModulePromise=import('https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm');
    var mod=await paddleModulePromise;
-   setLiveLoading(true,'正在載入 PP-OCRv6 英文模型（約 31 MB，首次較久）…');
-   say('正在載入 PP-OCRv6 英文模型（約 31 MB，首次較久）…',true);
-   // On mobile, strictly use batch size 1 & single-threaded WASM to keep ONNX heap minimal.
-   var cfg=isMobile
-    ?{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:1,ortOptions:{backend:'wasm',numThreads:1}}
-    :{lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:4,ortOptions:{backend:'auto',numThreads:2}};
+   setLiveLoading(true,'正在載入 '+wantVer+' 英文模型（'+(wantVer==='PP-OCRv5'?'省記憶體輕量版 ~20 MB':'約 31 MB')+'，首次較久）…');
+   say('正在載入 '+wantVer+' 英文模型…',true);
+   // On mobile / low-RAM, strictly use batch size 1 & single-threaded WASM to keep ONNX heap minimal.
+   var cfg=(isMobile||isLowRam())
+    ?{lang:'en',ocrVersion:wantVer,textDetectionBatchSize:1,textRecognitionBatchSize:1,ortOptions:{backend:'wasm',numThreads:1}}
+    :{lang:'en',ocrVersion:wantVer,textDetectionBatchSize:1,textRecognitionBatchSize:4,ortOptions:{backend:'auto',numThreads:2}};
    try{
     return await mod.PaddleOCR.create(cfg);
    }catch(e){
+    if(wantVer==='PP-OCRv5'){
+     paddleLoadedVer='PP-OCRv6';
+     return await mod.PaddleOCR.create({lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:1,ortOptions:{backend:'wasm',numThreads:1}});
+    }
     if(!isMobile){
      return await mod.PaddleOCR.create({lang:'en',ocrVersion:'PP-OCRv6',textDetectionBatchSize:1,textRecognitionBatchSize:1,ortOptions:{backend:'wasm',numThreads:1}});
     }
     throw e;
    }
   })();
-  try{return await paddleEnginePromise;}catch(e){paddleEnginePromise=null;throw e;}
+  try{return await paddleEnginePromise;}catch(e){paddleEnginePromise=null;paddleLoadedVer='';throw e;}
  }
 
  async function openPhotoForTapScan(f){
@@ -2401,6 +2523,8 @@ addRecord();
   lastRegion=null;
   liveEnhanced=false;
   liveFieldKey=target.classList.contains('netNameText')?'netNameText':'subbinText';
+  var low=isLowRam();
+  if(low)bandStepIdx=0;
   var myRun=++liveAbortId;
 
   makeLiveModal();
@@ -2408,9 +2532,11 @@ addRecord();
   document.body.style.overflow='hidden';
   fitLiveModal();
   document.getElementById('ocrLiveTitle').textContent='點選目標區（'+(liveFieldKey==='netNameText'?'NET NAME':'SUB-BIN')+'）';
-  document.getElementById('ocrEngineBadge').textContent='PaddleOCR · 局部點掃';
+  document.getElementById('ocrEngineBadge').textContent=low?'🛡️ 省記憶體 · 局部點掃':'PaddleOCR · 局部點掃';
   document.getElementById('ocrToggleEnhance').textContent='🔄 增強／反白';
   document.getElementById('ocrBandSize').textContent='帶寬：'+BAND_STEPS[bandStepIdx].label;
+  var fullBtn=document.getElementById('ocrScanFullBtn');
+  if(fullBtn)fullBtn.style.display=low?'none':'inline-block';
   liveItems=[];liveSelected=[];
   showScanBand(null);
   var imgEl=document.getElementById('ocrLiveImg');if(imgEl)imgEl.src='';
@@ -2422,18 +2548,21 @@ addRecord();
   setLiveLoading(true,'正在安全縮圖載入照片…');
 
   try{
-   // Give iOS/WeChat time to reclaim memory from the native Camera picker before decoding.
-   if(isMobile)await sleepMs(160);
+   if(isMobile)await sleepMs(180);
    if(myRun!==liveAbortId)return;
    var dispBlob=await buildDisplayBlob(f);
    if(myRun!==liveAbortId)return;
    liveDisplayUrl=URL.createObjectURL(dispBlob);
    if(imgEl)imgEl.src=liveDisplayUrl;
    setLiveLoading(false);
+   guardClear();
    var info=document.getElementById('ocrLiveInfo');
-   if(info)info.textContent='👆 請點一下照片中目標文字的位置，即只掃描那一帶（字多也不會閃退）；或按上方「⚡ 掃描全圖」。';
+   if(info)info.textContent=low
+    ?'🛡️ 省記憶體模式：請直接點一下目標文字位置，僅辨識 16% 窄帶（已停用全圖掃描避免爆 RAM）。'
+    :'👆 請點一下照片中目標文字的位置，即只掃描那一帶（字多也不會閃退）；或按上方「⚡ 掃描全圖」。';
    say('照片已載入：請直接點一下目標文字位置進行局部掃描。');
   }catch(err){
+   guardClear();
    if(myRun!==liveAbortId)return;
    setLiveLoading(false);
    var info2=document.getElementById('ocrLiveInfo');
@@ -2449,10 +2578,14 @@ addRecord();
   ocrBusy=true;
   lastRegion=region;
   liveEnhanced=!!useEnhance;
+  var low=isLowRam();
   var isFull=(region.w>=0.99&&region.h>=0.99);
   var myRun=++liveAbortId;
 
-  document.getElementById('ocrEngineBadge').textContent='PaddleOCR · '+(isFull?'全圖':'局部')+(liveEnhanced?' · 增強':'');
+  // Save draft & arm crash-recovery guard BEFORE heavy crop/WASM allocation!
+  guardSet('ocr');
+
+  document.getElementById('ocrEngineBadge').textContent=(low?'🛡️ 省記憶體':'PaddleOCR')+' · '+(isFull?'全圖':'局部')+(liveEnhanced?' · 增強':'');
   document.getElementById('ocrToggleEnhance').textContent=liveEnhanced?'🔄 原圖重掃':'🔄 增強／反白';
   showScanBand(region);
   liveItems=[];liveSelected=[];
@@ -2467,14 +2600,20 @@ addRecord();
    cropped=await cropRegionBlob(lastOcrFile,region,liveEnhanced);
    if(myRun!==liveAbortId)return;
 
-   // On mobile, temporarily detach decoded <img> bitmap while ONNX WASM runs so RAM never stacks.
-   if(isMobile&&imgEl){imgEl.src='';await sleepMs(70);}
+   // On mobile/low-RAM, temporarily detach decoded <img> bitmap while ONNX WASM runs so RAM never stacks.
+   if((isMobile||low)&&imgEl){imgEl.src='';await sleepMs(80);}
    if(myRun!==liveAbortId)return;
 
    var engine=await getPaddleEngine();
    if(myRun!==liveAbortId)return;
    setLiveLoading(true,isFull?'PaddleOCR 正在掃描全圖…':'PaddleOCR 正在辨識該橫帶文字…');
-   var results=await engine.predict(cropped.blob);
+   var detLimit=low?512:(isMobile?640:960);
+   var results;
+   try{
+    results=await engine.predict(cropped.blob,{textDetLimitSideLen:detLimit,textDetLimitType:'max'});
+   }catch(pe){
+    results=await engine.predict(cropped.blob);
+   }
    cropped.blob=null;
    if(myRun!==liveAbortId)return;
    var r0=results&&results[0];
@@ -2483,27 +2622,31 @@ addRecord();
    var pH=(r0&&r0.image&&r0.image.height)||cropped.h;
    var detectedBoxes=buildBoxesFromRegion(pItems,pW,pH,region,liveFieldKey);
 
-   // Release PaddleOCR ONNX heap BEFORE re-attaching display photo on mobile!
-   if(isMobile){await releasePaddleEngine();await sleepMs(40);}
+   // Release PaddleOCR ONNX heap BEFORE re-attaching display photo on mobile/low-RAM!
+   if(isMobile||low){await releasePaddleEngine();await sleepMs(50);}
    if(myRun!==liveAbortId)return;
    if(imgEl&&liveDisplayUrl&&imgEl.src!==liveDisplayUrl)imgEl.src=liveDisplayUrl;
 
    liveItems=detectedBoxes;
    liveSelected=[];
+   guardClear();
+   resetCrashCount();
    setLiveLoading(false);
    renderLiveHotspots();
    say('PaddleOCR 辨識完成（共 '+liveItems.length+' 段文字）。請點選字塊或點其他位置重掃。');
   }catch(err){
+   guardClear();
    if(myRun!==liveAbortId)return;
-   if(isMobile){await releasePaddleEngine();await sleepMs(40);}
+   if(isMobile||low){await releasePaddleEngine();await sleepMs(50);}
    if(imgEl&&liveDisplayUrl&&imgEl.src!==liveDisplayUrl)imgEl.src=liveDisplayUrl;
    setLiveLoading(false);
    var info=document.getElementById('ocrLiveInfo');
-   if(info)info.textContent='PaddleOCR 辨識失敗：'+(err&&err.message?err.message:String(err))+'。請再點一次目標區或縮小帶寬重試。';
+   if(info)info.textContent='PaddleOCR 辨識失敗：'+(err&&err.message?err.message:String(err))+'。請再點一次目標區，或開啟頂部「🛡️ 省記憶體」再試。';
    say('PaddleOCR 失敗：'+(err&&err.message?err.message:String(err)));
   }finally{
    if(cropped)cropped.blob=null;
-   if(isMobile)await releasePaddleEngine();
+   if(isMobile||low)await releasePaddleEngine();
+   guardClear();
    ocrBusy=false;hideToast();
   }
  }
@@ -2515,8 +2658,19 @@ addRecord();
   target=card.querySelector('.'+btn.getAttribute('data-ocr-target'));
   showSource();
  });
- file.addEventListener('change',function(){var f=file.files&&file.files[0];file.value='';if(!f||!target)return;openPhotoForTapScan(f);});
- lib.addEventListener('change',function(){var f=lib.files&&lib.files[0];lib.value='';if(!f||!target)return;openPhotoForTapScan(f);});
+ file.addEventListener('change',function(){var f=file.files&&file.files[0];file.value='';if(!f||!target){guardClear();return;}openPhotoForTapScan(f);});
+ lib.addEventListener('change',function(){var f=lib.files&&lib.files[0];lib.value='';if(!f||!target){guardClear();return;}openPhotoForTapScan(f);});
+ function clearCancelledCameraGuard(){
+  setTimeout(function(){
+   if(ocrBusy)return;
+   try{
+    var raw=localStorage.getItem('salamandra-ocr-guard');
+    if(raw&&JSON.parse(raw).stage==='camera')guardClear();
+   }catch(e){}
+  },1200);
+ }
+ window.addEventListener('focus',clearCancelledCameraGuard);
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')clearCancelledCameraGuard();});
 })();
 </script>
 
